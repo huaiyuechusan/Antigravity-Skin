@@ -1,0 +1,140 @@
+import { execFile, spawn } from 'node:child_process';
+import { readFile, realpath, stat } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { basename, dirname, isAbsolute, join, normalize } from 'node:path';
+import { promisify } from 'node:util';
+import { CdpConnection } from './cdp.mjs';
+
+const exec = promisify(execFile);
+export const customProfile = process.env.ANTIGRAVITY_USER_DATA_DIR;
+export const profile = customProfile || join(process.env.APPDATA || join(homedir(), 'AppData', 'Roaming'), 'Antigravity');
+const portFile = process.env.ANTIGRAVITY_CDP_PORT_FILE || process.env.AGY_BROWSER_ACTIVE_PORT_FILE
+  || join(profile, 'DevToolsActivePort');
+const system32 = join(process.env.SystemRoot || 'C:\\Windows', 'System32');
+export const powershell = join(system32, 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+
+export async function findAntigravity(custom = process.env.ANTIGRAVITY_EXE): Promise<string> {
+  const candidates = custom ? [custom] : [
+    process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, 'Programs', 'Antigravity', 'Antigravity.exe'),
+    process.env.ProgramFiles && join(process.env.ProgramFiles, 'Antigravity', 'Antigravity.exe'),
+  ];
+  for (const candidate of candidates) {
+    if (!candidate || !isAbsolute(candidate) || basename(candidate).toLowerCase() !== 'antigravity.exe') continue;
+    if ((await stat(candidate).catch(() => undefined))?.isFile()) return realpath(candidate);
+  }
+  throw new Error('找不到 Antigravity App。自定义安装目录可用 ANTIGRAVITY_EXE 指定 Antigravity.exe。');
+}
+
+export async function attachAntigravity(executable: string): Promise<CdpConnection | undefined> {
+  const contents = await readFile(portFile, 'utf8').catch(() => '');
+  const [portText = '', address = ''] = contents.trim().split(/\r?\n/);
+  const port = Number(portText);
+  if (!/^\d{1,5}$/.test(portText) || port < 1 || port > 65_535
+    || !/^\/devtools\/browser\/[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(address)) return;
+
+  const command = [
+    '[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)',
+    `Get-NetTCPConnection -State Listen -LocalAddress 127.0.0.1 -LocalPort ${port} -ErrorAction SilentlyContinue | ForEach-Object { (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).Path }`,
+  ].join('\n');
+  const owner = await exec(powershell, ['-NoProfile', '-NonInteractive', '-Command', command], {
+    windowsHide: true,
+    timeout: 4_000,
+  }).then(({ stdout }) => stdout).catch(() => '');
+  const sameApp = owner.split(/\r?\n/).some((path) =>
+    path.trim() && normalize(path.trim()).toLowerCase() === normalize(executable).toLowerCase());
+  if (!sameApp) return;
+
+  const connection = await CdpConnection.fromWebSocket(`ws://127.0.0.1:${port}${address}`).catch(() => undefined);
+  if (!connection) return;
+  try {
+    await connection.send('Browser.getVersion');
+    return connection;
+  } catch {
+    connection.close();
+  }
+}
+
+export function powertoolsProxyLaunch(settings: Record<string, unknown>, environment: NodeJS.ProcessEnv) {
+  const env = { ...environment };
+  if (!settings.proxyEnabled) return { args: [], env };
+
+  const raw = typeof settings.proxyUrl === 'string' ? settings.proxyUrl.trim() : '';
+  const proxy = URL.parse(raw);
+  if (!proxy || raw.length > 256 || /[\x00-\x1f\x7f\s'"`\\;$|&<>]/.test(raw)
+    || !['http:', 'https:', 'socks5:', 'socks5h:'].includes(proxy.protocol)
+    || !proxy.hostname || (proxy.pathname && proxy.pathname !== '/') || proxy.search || proxy.hash) {
+    throw new Error('无法沿用 Agy Powertools 的代理设置。请从 Powertools 启动 Antigravity。');
+  }
+
+  const bypass = typeof settings.proxyBypass === 'string' && !/[\x00-\x1f\x7f'"`\\$|&<>]/.test(settings.proxyBypass)
+    ? settings.proxyBypass : '';
+  const bypassHosts = new Map<string, string>();
+  for (const host of ['localhost', '127.0.0.1', '::1', ...bypass.split(/[,;\s]+/)]) {
+    const value = host === '[::1]' ? '::1' : host;
+    if (value && !bypassHosts.has(value.toLowerCase())) bypassHosts.set(value.toLowerCase(), value);
+  }
+  const hosts = [...bypassHosts.values()];
+  const proxyUrl = proxy.href.replace(/\/$/, '');
+  const forceHttp1 = Boolean(settings.proxyForceHttp1);
+  Object.assign(env, {
+    HTTP_PROXY: proxyUrl,
+    HTTPS_PROXY: proxyUrl,
+    ALL_PROXY: proxyUrl,
+    NO_PROXY: hosts.join(','),
+    AGY_POWERTOOLS_PROXY_SPEC: `${proxyUrl}|${hosts.join(',')}|${forceHttp1 ? 'h1' : 'auto'}`,
+  });
+  for (const key of Object.keys(env)) {
+    if (['http_proxy', 'https_proxy', 'all_proxy', 'no_proxy', 'agy_powertools_proxy_spec']
+      .includes(key.toLowerCase()) && key !== key.toUpperCase()) delete env[key];
+  }
+  const goSettings = (env.GODEBUG || '').split(',').filter((item) => item && !item.trim().startsWith('http2client='));
+  if (forceHttp1) goSettings.push('http2client=0');
+  if (goSettings.length) env.GODEBUG = goSettings.join(',');
+  else delete env.GODEBUG;
+
+  const chromiumProtocol = proxy.protocol === 'socks5h:' ? 'socks5:' : proxy.protocol;
+  return {
+    args: [
+      `--proxy-server=${chromiumProtocol}//${proxy.host}`,
+      `--proxy-bypass-list=${hosts.map((host) => host === '::1' ? '[::1]' : host).join(';')}`,
+    ],
+    env,
+  };
+}
+
+async function powertoolsLaunch() {
+  const home = homedir();
+  const plugin = join(home, '.gemini', 'config', 'plugins', 'agy-powertools', 'plugin.json');
+  if (!(await stat(plugin).catch(() => undefined))?.isFile()) return;
+  const settingsPath = join(home, '.gemini', 'antigravity', 'plugin_data', 'agy-powertools', 'settings.json');
+  try {
+    const text = await readFile(settingsPath, 'utf8').catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return '{}';
+      throw error;
+    });
+    return powertoolsProxyLaunch(JSON.parse(text) as Record<string, unknown>, process.env);
+  } catch {
+    throw new Error('无法读取 Agy Powertools 的启动设置。请从 Powertools 启动 Antigravity。');
+  }
+}
+
+export async function launchAntigravity(executable: string): Promise<void> {
+  const profileArgs = customProfile ? [`--user-data-dir=${customProfile}`] : [];
+  const powertools = await powertoolsLaunch();
+  return new Promise((resolve, reject) => {
+    const app = spawn(executable, [
+      ...profileArgs, '--remote-debugging-address=127.0.0.1', '--remote-debugging-port=0', ...(powertools?.args ?? []),
+    ], {
+      cwd: dirname(executable),
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true,
+      env: powertools?.env ?? process.env,
+    });
+    app.once('error', reject);
+    app.once('spawn', () => {
+      app.unref();
+      resolve();
+    });
+  });
+}

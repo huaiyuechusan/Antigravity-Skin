@@ -1,0 +1,134 @@
+body.theme-standalone {
+  --skin-paper: color-mix(in srgb, var(--skin-base) 55%, var(--skin-panel-alt));
+  --skin-shell: color-mix(in srgb, var(--skin-panel) 85%, var(--skin-base));
+  --skin-shell-border: color-mix(in srgb, var(--skin-line) 70%, var(--skin-shell));
+  --skin-composer: color-mix(in srgb, var(--skin-panel-alt) 34%, var(--skin-shell));
+  --skin-glass: color-mix(in srgb, var(--skin-composer) 93%, transparent);
+  --skin-message: color-mix(in srgb, var(--skin-paper) 96%, transparent);
+  --skin-action: color-mix(in srgb, var(--skin-accent) 80%, var(--skin-ink));
+  --skin-action-text: var(--skin-contrast);
+  --skin-wash: linear-gradient(103deg,
+    color-mix(in srgb, var(--skin-base) 56%, transparent),
+    color-mix(in srgb, var(--skin-base) 34%, transparent) 44%,
+    color-mix(in srgb, var(--skin-base) 9%, transparent) 81%);
+  --background: var(--skin-paper);
+  --foreground: var(--skin-ink);
+  --editor: var(--skin-paper);
+  --sidebar: var(--skin-shell);
+  --sidebar-muted: color-mix(in srgb, var(--skin-panel-alt) 65%, var(--skin-shell));
+  --sidebar-secondary: color-mix(in srgb, var(--skin-secondary) 23%, var(--skin-shell));
+  --primary: var(--skin-action);
+  --primary-foreground: var(--skin-action-text);
+  --cta: var(--skin-action);
+  --cta-foreground: var(--skin-action-text);
+  --link: color-mix(in srgb, var(--skin-highlight) 78%, var(--skin-ink));
+  --muted: var(--skin-composer);
+  --muted-foreground: color-mix(in srgb, var(--skin-muted) 77%, var(--skin-ink));
+  --placeholder: var(--muted-foreground);
+  --secondary: color-mix(in srgb, var(--skin-secondary) 17%, var(--skin-paper));
+  --secondary-foreground: var(--skin-ink);
+  --card: var(--skin-shell);
+  --card-border: var(--skin-shell-border);
+  --border: var(--skin-shell-border);
+  --shell: var(--skin-paper);
+  --glass: var(--skin-glass);
+  --glass-background: var(--skin-glass);
+  --glass-border: var(--skin-shell-border);
+  --code-foreground: var(--skin-ink);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-editor: var(--editor);
+  --color-shell: var(--shell);
+  --color-card: var(--card);
+  --color-card-border: var(--card-border);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-secondary: var(--sidebar-secondary);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-cta: var(--cta);
+  --color-cta-foreground: var(--cta-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-link: var(--link);
+  --color-placeholder: var(--placeholder);
+  --color-selection-background: color-mix(in srgb, var(--skin-accent-alt) 32%, var(--skin-paper));
+  color: var(--foreground) !important;
+  background: var(--skin-wash) fixed,
+    var(--skin-wallpaper) var(--skin-focus-x) var(--skin-focus-y) / cover no-repeat fixed,
+    var(--skin-base) !important;
+}
+
+body.theme-standalone:has([data-browser-hole]:not([data-browser-hole="false"])) {
+  background: transparent !important;
+}
+
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"]))) #root :is(
+  .agy-shell, .agy-inset-shell, .agy-sheet
+),
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
+  #root .agy-sheet .browser-hole-opaque > .flex-1.min-h-0:has(
+    [data-testid="conversation-view"], [data-testid="agent-input-box"]
+  ) {
+  background-color: transparent !important;
+}
+
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"]))) #root
+  :is(.bg-background, .bg-editor):has(> [data-testid="overview-panel-host"], > [data-testid="conversation-view"]
+) {
+  background-color: transparent;
+}
+
+body.theme-standalone :is([data-testid="title-menu-bar"],
+  [role="navigation"][aria-label="Sidebar"], [data-testid="settings-sidebar"]) {
+  background-color: var(--skin-shell);
+}
+
+body.theme-standalone [role="navigation"][aria-label="Sidebar"] {
+  border-inline-end: 1px solid var(--skin-shell-border);
+  border-radius: 0 14px 14px 0;
+}
+
+body.theme-standalone [data-testid="conversation-view"]:has([data-testid="user-input-step"], [data-testid="agent-response"])
+  :is([data-testid="agent-response"], [data-testid="user-input-step"]) {
+  background-color: var(--skin-message);
+  border-radius: 12px;
+}
+
+body.theme-standalone [data-testid="home-greeting"] {
+  text-shadow: 0 0 12px var(--skin-base), 0 0 4px var(--skin-base);
+}
+
+body.theme-standalone [data-testid="agent-input-box"] {
+  --card: var(--skin-glass);
+  --color-card: var(--card);
+  --color-border: var(--card-border);
+}
+
+body.theme-standalone [data-testid="agent-input-box"]:focus-within {
+  --color-border: var(--skin-accent);
+}
+
+body.theme-standalone [data-testid="onboarding-brand-glow"] {
+  opacity: .18;
+}
+
+body.theme-standalone .onboarding-shell .entrance-footer:has(a[href], button:not(:disabled)) {
+  background: var(--skin-glass);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 18px 24px;
+  backdrop-filter: blur(16px);
+}
+
+@media (max-width: 960px), (max-aspect-ratio: 4/3) {
+  body.theme-standalone {
+    --skin-focus-x: var(--skin-narrow-focus-x);
+    --skin-wash: linear-gradient(90deg,
+      color-mix(in srgb, var(--skin-base) 65%, transparent),
+      color-mix(in srgb, var(--skin-base) 28%, transparent));
+  }
+}

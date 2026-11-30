@@ -1,0 +1,196 @@
+:host {
+  display: block;
+  min-width: 0;
+  -webkit-app-region: no-drag;
+}
+
+button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.trigger {
+  display: flex;
+  width: 100%;
+  min-height: 32px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  color: var(--secondary-foreground, CanvasText);
+  font-size: 13px;
+  text-align: start;
+}
+
+.trigger:hover, .trigger[aria-expanded="true"] {
+  background: var(--sidebar-secondary, color-mix(in srgb, currentColor 9%, transparent));
+}
+
+.icon, .swatch {
+  display: inline-block;
+  flex: none;
+  border-radius: 50%;
+}
+
+.icon {
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid currentColor;
+  background: linear-gradient(135deg, currentColor 50%, transparent 51%);
+}
+
+dialog {
+  box-sizing: border-box;
+  width: min(660px, calc(100vw - 32px));
+  max-height: calc(100dvh - 40px);
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--card-border, color-mix(in srgb, CanvasText 18%, Canvas));
+  border-radius: 16px;
+  background: var(--background, Canvas);
+  color: var(--foreground, CanvasText);
+  box-shadow: 0 14px 48px rgb(0 0 0 / .34);
+  font: inherit;
+  -webkit-app-region: no-drag;
+}
+
+dialog::backdrop {
+  background: rgb(13 16 22 / .45);
+}
+
+header {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 12px;
+  background: inherit;
+  border-bottom: 1px solid var(--card-border, color-mix(in srgb, CanvasText 12%, Canvas));
+}
+
+h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.close {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  padding: 0;
+  border-radius: 6px;
+  font-size: 23px;
+  line-height: 1;
+}
+
+.close:hover {
+  background: var(--sidebar-secondary, color-mix(in srgb, currentColor 9%, transparent));
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 136px), 1fr));
+  gap: 12px;
+  padding: 14px 16px 16px;
+}
+
+.grid[aria-busy="true"] .card {
+  cursor: progress;
+}
+
+.card {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--card-border, color-mix(in srgb, currentColor 20%, transparent));
+  border-radius: 10px;
+  background: var(--sidebar, Canvas);
+  cursor: pointer;
+}
+
+.card:hover, .card:has(:checked) {
+  border-color: var(--primary, Highlight);
+}
+
+.card:has(:checked) {
+  box-shadow: 0 0 0 1px var(--primary, Highlight);
+}
+
+button:focus-visible, .card:has(:focus-visible) {
+  outline: 2px solid var(--primary, Highlight);
+  outline-offset: 2px;
+}
+
+.preview {
+  display: block;
+  aspect-ratio: 2 / 1;
+  overflow: hidden;
+  background: var(--sidebar-secondary, color-mix(in srgb, currentColor 10%, transparent));
+}
+
+.preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.default-preview {
+  background: linear-gradient(90deg, var(--sidebar-secondary, ButtonFace) 29%, transparent 29%),
+    linear-gradient(165deg, var(--sidebar, Canvas), color-mix(in srgb, var(--sidebar, Canvas) 84%, currentColor));
+}
+
+.card-footer {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) 14px;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 5px 9px;
+  box-sizing: border-box;
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  box-shadow: inset 0 0 0 1px rgb(128 128 128 / .45);
+  background: var(--swatch, linear-gradient(135deg, #565d66 50%, #dce0e5 51%));
+}
+
+input {
+  appearance: none;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  border: 1px solid var(--muted-foreground, GrayText);
+  border-radius: 50%;
+  cursor: inherit;
+}
+
+input:checked {
+  border-color: var(--primary, Highlight);
+  background: radial-gradient(circle, var(--primary, Highlight) 46%, transparent 49%);
+}
+
+p {
+  margin: 0 16px 14px;
+  font-size: 13px;
+}
+
+p:empty {
+  display: none;
+}

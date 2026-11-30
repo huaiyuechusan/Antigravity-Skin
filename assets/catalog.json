@@ -1,0 +1,49 @@
+[
+  {
+    "id": "guiming.ink.morning-mist",
+    "image": "background.jpg",
+    "startupMotion": "mist",
+    "versionId": "ver_018ad695fbb33b12e141",
+    "packageSha256": "31136ad406d28acd5380ab6020dbf11a9c7ce947bf3bbb4318c51c4676b3f9bb"
+  },
+  {
+    "id": "lucy-moon",
+    "image": "background.png",
+    "startupMotion": "moonlight",
+    "versionId": "ver_97f463fa73adca079b69",
+    "packageSha256": "59e5cbc7e2a5dc2c14e1c1381a252de8b45a11cf0a51ae3327af595b4bdf94cb",
+    "narrowFocusX": 0.73
+  },
+  {
+    "id": "cecilylove002",
+    "image": "background.jpg",
+    "startupMotion": "sunlight",
+    "versionId": "ver_34a73ec14a33630c2578",
+    "packageSha256": "3ade08bd0066142f1e97f684f28071dd3fa3a356fe65cf1f397e87f779c633e7",
+    "narrowFocusX": 0.65
+  },
+  {
+    "id": "reze",
+    "image": "background.png",
+    "startupMotion": "rain",
+    "versionId": "ver_a8fc0e4bdbd10658071d",
+    "packageSha256": "ae3eb0d21e23ec8a7241c03f83084746e6da50aeab355ddf776fc34c6ca71895",
+    "appearance": "dark",
+    "narrowFocusX": 0.65
+  },
+  {
+    "id": "codex-2026-8-21-17-24-30",
+    "displayName": "蜡笔小新",
+    "image": "background.png",
+    "startupMotion": "pop",
+    "versionId": "ver_b6ae71f259fadefc149a",
+    "packageSha256": "842eeebf3af20a552a36a814ddd39065807945739afcf2126d3c973e63c06935",
+    "narrowFocusX": 0.68
+  },
+  {
+    "id": "deepseek",
+    "directory": "deepseek-whale",
+    "image": "background.jpg",
+    "startupMotion": "tide"
+  }
+]

@@ -1,0 +1,118 @@
+html:has(> body.theme-standalone) {
+  color-scheme: light !important;
+}
+
+body.theme-standalone {
+  --whale-paper: color-mix(in srgb, var(--whale-panel-alt) 15%, #fff);
+  --whale-glass: color-mix(in srgb, var(--whale-panel-alt) 42%, rgb(255 255 255 / .91));
+  --whale-shell-surface: color-mix(in srgb, var(--whale-panel-alt) 34%, #f6fbff);
+  --whale-shell-border: color-mix(in srgb, var(--whale-panel) 25%, var(--whale-shell-surface));
+  --whale-focus: color-mix(in srgb, var(--whale-highlight) 75%, var(--whale-accent));
+  --whale-wash: linear-gradient(100deg, rgb(248 251 255 / .63) 0%,
+    rgb(251 252 255 / .48) 36%, rgb(243 247 255 / .17) 75%, rgb(239 248 255 / .13) 100%);
+  --background: var(--whale-paper);
+  --foreground: var(--whale-text);
+  --editor: var(--whale-paper);
+  --sidebar: var(--whale-shell-surface);
+  --sidebar-muted: color-mix(in srgb, var(--whale-panel-alt) 35%, var(--whale-shell-surface));
+  --sidebar-secondary: color-mix(in srgb, var(--whale-secondary) 29%, var(--whale-shell-surface));
+  --primary: var(--whale-accent);
+  --primary-foreground: #fff;
+  --cta: var(--whale-focus);
+  --cta-foreground: #fff;
+  --muted: color-mix(in srgb, var(--whale-panel-alt) 57%, #fff);
+  --muted-foreground: color-mix(in srgb, var(--whale-highlight) 85%, var(--whale-muted));
+  --secondary: color-mix(in srgb, var(--whale-secondary) 22%, var(--whale-paper));
+  --secondary-foreground: var(--whale-text);
+  --card: var(--whale-paper);
+  --card-border: color-mix(in srgb, var(--whale-highlight) 25%, var(--whale-line));
+  --border: var(--whale-line);
+  --glass-background: var(--whale-glass);
+  --glass-border: var(--card-border);
+  --code-foreground: var(--whale-text);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-editor: var(--editor);
+  --color-card: var(--card);
+  --color-card-border: var(--card-border);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-secondary: var(--sidebar-secondary);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-selection-background: color-mix(in srgb, var(--whale-accent-alt) 60%, white);
+  color: var(--foreground) !important;
+  background: var(--whale-wash) fixed,
+    var(--whale-wallpaper) 56% center / cover no-repeat fixed,
+    var(--whale-background) !important;
+}
+
+body.theme-standalone:has([data-browser-hole]:not([data-browser-hole="false"])) {
+  background: transparent !important;
+}
+
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"]))) #root :is(
+  .agy-shell, .agy-inset-shell, .agy-sheet
+),
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
+  #root .agy-sheet .browser-hole-opaque > .flex-1.min-h-0:has(
+    [data-testid="conversation-view"], [data-testid="agent-input-box"]
+  ) {
+  background-color: transparent !important;
+}
+
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"]))) #root
+  :is(.bg-background, .bg-editor):has(> [data-testid="overview-panel-host"], > [data-testid="conversation-view"]
+) {
+  background-color: transparent;
+}
+
+body.theme-standalone :is([data-testid="title-menu-bar"],
+  [role="navigation"][aria-label="Sidebar"], [data-testid="settings-sidebar"]) {
+  background-color: var(--whale-shell-surface);
+}
+
+body.theme-standalone [role="navigation"][aria-label="Sidebar"] {
+  border-inline-end: 1px solid var(--whale-shell-border);
+  border-radius: 0 14px 14px 0;
+}
+
+body.theme-standalone [data-testid="conversation-view"]:has([data-testid="user-input-step"], [data-testid="agent-response"])
+  :is([data-testid="agent-response"], [data-testid="user-input-step"]) {
+  background-color: rgb(249 251 255 / .92);
+  border-radius: 12px;
+}
+
+body.theme-standalone [data-testid="agent-input-box"] {
+  --card: var(--whale-glass);
+  --color-card: var(--card);
+  --color-border: var(--card-border);
+}
+
+body.theme-standalone [data-testid="agent-input-box"]:focus-within {
+  --color-border: var(--whale-accent);
+}
+
+body.theme-standalone [data-testid="onboarding-brand-glow"] {
+  opacity: .18;
+}
+
+body.theme-standalone .onboarding-shell .entrance-footer:has(a[href], button:not(:disabled)) {
+  background: var(--whale-glass);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 18px 24px;
+  backdrop-filter: blur(16px);
+}
+
+@media (max-width: 760px) {
+  body.theme-standalone {
+    --whale-wash: linear-gradient(90deg, rgb(248 251 255 / .68), rgb(249 251 255 / .40));
+    background-position: center, 65% center, center !important;
+  }
+}
