@@ -34,7 +34,10 @@ export async function attachAntigravity(executable: string): Promise<CdpConnecti
 
   const command = [
     '[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)',
-    `Get-NetTCPConnection -State Listen -LocalAddress 127.0.0.1 -LocalPort ${port} -ErrorAction SilentlyContinue | ForEach-Object { (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).Path }`,
+    `$listener = '^\\s*TCP\\s+127\\.0\\.0\\.1:${port}\\s+0\\.0\\.0\\.0:0\\s+.+?\\s+([0-9]+)\\s*$'`,
+    "& (Join-Path $env:SystemRoot 'System32\\netstat.exe') -ano -p tcp | ForEach-Object {",
+    '  if ($_ -match $listener) { (Get-Process -Id ([int]$Matches[1]) -ErrorAction SilentlyContinue).Path }',
+    '}',
   ].join('\n');
   const owner = await exec(powershell, ['-NoProfile', '-NonInteractive', '-Command', command], {
     windowsHide: true,
