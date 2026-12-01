@@ -3,8 +3,8 @@ body.theme-standalone {
   --skin-shell: color-mix(in srgb, var(--skin-panel) 85%, var(--skin-base));
   --skin-shell-border: color-mix(in srgb, var(--skin-line) 70%, var(--skin-shell));
   --skin-composer: color-mix(in srgb, var(--skin-panel-alt) 34%, var(--skin-shell));
-  --skin-glass: color-mix(in srgb, var(--skin-composer) 58%, transparent);
-  --skin-message: color-mix(in srgb, var(--skin-paper) 50%, transparent);
+  --skin-glass: color-mix(in srgb, var(--skin-composer) 93%, transparent);
+  --skin-message: color-mix(in srgb, var(--skin-paper) 96%, transparent);
   --skin-popover: color-mix(in srgb, var(--skin-shell) 68%, transparent);
   --skin-action: color-mix(in srgb, var(--skin-accent) 80%, var(--skin-ink));
   --skin-action-text: var(--skin-contrast);
@@ -118,7 +118,7 @@ body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false
 
 /* 消除动态/静态壁纸下对话区底部与输入框外层的原生渐变横条与不透明停靠底板 */
 body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"]))) #root
-  div:has([data-testid="agent-input-box"]):not([data-testid="agent-input-box"]):not([data-testid="agent-input-box"] *) {
+  div:has(> [data-testid="agent-input-box"]) {
   background-color: transparent !important;
   background-image: none !important;
 }
@@ -132,44 +132,8 @@ body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false
 }
 
 body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
-  [data-testid="conversation-view"] :is(
-    .absolute.bottom-0.inset-x-4.pointer-events-none,
-    [class*="bottom-0"][class*="pointer-events-none"]:not([class*="user-input-buttons"]),
-    [class*="top-0"][class*="pointer-events-none"]:not([class*="user-input-buttons"]),
-    [class*="pointer-events-none"][style*="linear-gradient"]:not([class*="user-input-buttons"])
-  ) {
-  background: transparent !important;
-  background-image: none !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  opacity: 0 !important;
-}
-
-body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
-  [data-testid="conversation-view"] :is(
-    [class*="bg-gradient-to-t"],
-    [class*="bg-gradient-to-b"],
-    [class*="from-background"],
-    [class*="from-editor"],
-    [class*="from-shell"]
-  ):not([data-testid="agent-input-box"]):not([data-testid="agent-input-box"] *) {
-  background-color: transparent !important;
-  background-image: none !important;
-}
-
-body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
-  [data-testid="conversation-view"] :is(
-    [class*="after:bg-gradient-to-b"],
-    [class*="after:bg-gradient-to-t"],
-    [class*="after:from-background"],
-    [class*="after:from-editor"],
-    [class*="sticky"][class*="after:absolute"]
-  )::after {
-  display: none !important;
-  content: none !important;
-  background: transparent !important;
+  [data-testid="conversation-view"]
+  .absolute.bottom-0.pointer-events-none:is(.inset-x-4, .left-4)[style*="linear-gradient(to top, var(--background), transparent)"] {
   background-image: none !important;
 }
 
@@ -198,7 +162,7 @@ body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false
   div:has([data-testid="title-menu-bar"]):not(:has([role="navigation"][aria-label="Sidebar"])):not(:has([data-testid="conversation-view"])),
   [role="navigation"][aria-label="Sidebar"]
 ) {
-  background-color: color-mix(in srgb, var(--skin-shell) 34%, transparent) !important;
+  background-color: color-mix(in srgb, var(--skin-shell) 84%, transparent) !important;
   backdrop-filter: blur(14px) saturate(130%) !important;
   -webkit-backdrop-filter: blur(14px) saturate(130%) !important;
 }
@@ -239,7 +203,7 @@ body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false
 body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
   [role="navigation"][aria-label="Sidebar"] :is(
     [data-testid="new-conversation-button"],
-    [class*="bg-sidebar-secondary"]
+    .bg-sidebar-secondary
   ) {
   background-color: color-mix(in srgb, var(--sidebar-secondary) 52%, transparent) !important;
 }
@@ -285,7 +249,7 @@ body.theme-standalone [data-testid="conversation-view"] [data-testid="user-input
     [data-testid="lifted-context-menu-trigger"] > .bg-card,
     .bg-card:not(:has(.bg-card))
   ):not(:has(> img)):not(:has(img[alt*="User uploaded media" i])) {
-  background-color: color-mix(in srgb, var(--skin-paper) 52%, transparent) !important;
+  background-color: var(--skin-message) !important;
   backdrop-filter: blur(12px) saturate(135%) !important;
   -webkit-backdrop-filter: blur(12px) saturate(135%) !important;
   border: 1px solid color-mix(in srgb, var(--skin-shell-border) 60%, transparent) !important;
@@ -295,8 +259,7 @@ body.theme-standalone [data-testid="conversation-view"] [data-testid="user-input
     0 10px 26px -12px rgb(0 0 0 / .32) !important;
 }
 
-/* AI 回复正文：基础态上下 0 内边距 + 无 border + 纯 inset 玻璃边（内容高度 0px 时整块为 0px，绝不在 Working 上方撑出空横条）
-   启用 content-visibility: auto，使长对话滚动出视口的历史卡片跳过毛玻璃模糊计算以降低 GPU 开销 */
+/* AI 回复正文：基础态上下 0 内边距 + 无 border + 纯 inset 玻璃边（内容高度 0px 时整块为 0px，绝不在 Working 上方撑出空横条） */
 body.theme-standalone [data-testid="conversation-view"] [data-testid="agent-response"] {
   background-color: var(--skin-message) !important;
   backdrop-filter: blur(12px) saturate(135%) !important;
@@ -307,8 +270,6 @@ body.theme-standalone [data-testid="conversation-view"] [data-testid="agent-resp
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--skin-shell-border) 55%, transparent),
     inset 0 1px 0 color-mix(in srgb, #ffffff 14%, transparent) !important;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 160px;
 }
 
 /* 只有出现真正可见的正文/文件变更卡/Artifact 卡片时，才补上上下 12px 呼吸内边距与外投影 */
@@ -323,6 +284,8 @@ body.theme-standalone [data-testid="conversation-view"] [data-testid="agent-resp
     inset 0 0 0 1px color-mix(in srgb, var(--skin-shell-border) 55%, transparent),
     inset 0 1px 0 color-mix(in srgb, #ffffff 14%, transparent),
     0 14px 32px -14px rgb(0 0 0 / .34) !important;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 160px;
 }
 
 /* 侧栏长列表视口裁剪优化 */
@@ -375,7 +338,7 @@ body.theme-standalone [data-testid="agent-input-box"] {
   --card: var(--skin-glass);
   --color-card: var(--card);
   --color-border: color-mix(in srgb, var(--card-border) 65%, transparent);
-  --onyx-frame: color-mix(in srgb, var(--skin-composer) 48%, transparent);
+  --onyx-frame: var(--skin-composer);
   --onyx-raised: var(--card);
 }
 
