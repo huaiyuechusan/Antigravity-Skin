@@ -1,5 +1,7 @@
 [CmdletBinding()]
-param()
+param(
+    [string]$CommunityOrigin = $env:ANTIGRAVITY_SKIN_COMMUNITY_ORIGIN
+)
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
@@ -14,12 +16,75 @@ $desktopSource = Join-Path $projectRoot 'desktop'
 $sourceAssets = Join-Path $projectRoot 'assets'
 $outputRoot = Join-Path $projectRoot 'dist'
 
-$nodeVersion = '24.11.1'
-$nodeDistribution = "node-v$nodeVersion-win-x64"
-$nodeChecksum = '5355ae6d7c49eddcfde7d34ac3486820600a831bf81dc3bdca5c8db6a9bb0e76'
-$nodeRoot = Join-Path $toolRoot $nodeDistribution
-$nodeExe = Join-Path $nodeRoot 'node.exe'
-$npmCli = Join-Path $nodeRoot 'node_modules\npm\bin\npm-cli.js'
+. (Join-Path $PSScriptRoot 'project-node.ps1')
+
+if ($CommunityOrigin) {
+    $origin = $null
+    if (-not [Uri]::TryCreate($CommunityOrigin, [UriKind]::Absolute, [ref]$origin) -or
+        ($origin.Scheme -ne 'https' -and -not ($origin.Scheme -eq 'http' -and $origin.Host -in @('localhost', '127.0.0.1'))) -or
+        $origin.AbsolutePath -ne '/' -or $origin.Query -or $origin.Fragment -or $origin.UserInfo) {
+        throw 'CommunityOrigin must be an HTTPS origin or a local HTTP origin.'
+    }
+    $CommunityOrigin = $origin.GetLeftPart([UriPartial]::Authority)
+}
+
+function Get-WebpDecoder($stageRoot) {
+    $distribution = 'libwebp-1.6.0-windows-x64'
+    $archiveHash = '48886f506b21f62e4661f0f4cbfca19800897c385128e8902542d29a950c93f1'
+    $decoderHash = '17c1488bf84b7834e9aa908bb40afd0be2e55d57567d210e96336c56bb6ae993'
+    $decoderRoot = Join-Path $toolRoot $distribution
+    $decoder = Join-Path $decoderRoot 'dwebp.exe'
+    if ((Test-Path -LiteralPath $decoder) -and
+        (Get-FileHash -LiteralPath $decoder -Algorithm SHA256).Hash -eq $decoderHash) {
+        return $decoder
+    }
+
+    $archivePath = Join-Path $downloadRoot "$distribution.zip"
+    if (-not (Test-Path -LiteralPath $archivePath) -or
+        (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash -ne $archiveHash) {
+        $partialPath = Join-Path $stageRoot "$distribution.partial"
+        & curl.exe --fail --silent --show-error --retry 2 --max-time 90 `
+            "https://storage.googleapis.com/downloads.webmproject.org/releases/webp/$distribution.zip" --output $partialPath
+        if ($LASTEXITCODE -ne 0) { throw 'The WebP decoder download failed.' }
+        if ((Get-FileHash -LiteralPath $partialPath -Algorithm SHA256).Hash -ne $archiveHash) {
+            throw 'The WebP decoder archive checksum did not match.'
+        }
+        Move-Item -LiteralPath $partialPath -Destination $archivePath -Force
+    }
+    $archive = [IO.Compression.ZipFile]::OpenRead($archivePath)
+    try {
+        $entry = $archive.GetEntry("$distribution/bin/dwebp.exe")
+        if ($null -eq $entry) { throw 'The WebP decoder is missing from the archive.' }
+        New-Item -ItemType Directory -Force -Path $decoderRoot | Out-Null
+        [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $decoder, $true)
+    } finally {
+        $archive.Dispose()
+    }
+    return $decoder
+}
+
+function Copy-WebpRuntime($destination, $stageRoot) {
+    Copy-Item -LiteralPath (Get-WebpDecoder $stageRoot) -Destination $destination
+    $notices = @{
+        COPYING = '5aec868f669e384a22372a4e8a1a6cd7d44c64cd451f960ca69cc170d1e13acf'
+        PATENTS = 'cc3273e0694ea5896145e0677699b53471b03ea43021ddc50e7923fbb9f5023c'
+    }
+    foreach ($name in $notices.Keys) {
+        $filename = "libwebp-1.6.0-$name"
+        $cached = Join-Path $downloadRoot $filename
+        if (-not (Test-Path -LiteralPath $cached) -or
+            (Get-FileHash -LiteralPath $cached -Algorithm SHA256).Hash -ne $notices[$name]) {
+            $partial = Join-Path $stageRoot $filename
+            & curl.exe --fail --silent --show-error --retry 2 --max-time 30 `
+                "https://raw.githubusercontent.com/webmproject/libwebp/v1.6.0/$name" --output $partial
+            if ($LASTEXITCODE -ne 0 -or (Get-FileHash -LiteralPath $partial -Algorithm SHA256).Hash -ne $notices[$name]) {
+                throw "Could not verify the libwebp $name file."
+            }
+            Move-Item -LiteralPath $partial -Destination $cached -Force
+        }
+        Copy-Item -LiteralPath $cached -Destination $destination
+    }
+}
 
 function Copy-DreamSkinAssets($theme, $destination, $stageRoot) {
     $versionId = $theme.versionId
@@ -39,15 +104,27 @@ function Copy-DreamSkinAssets($theme, $destination, $stageRoot) {
         Move-Item -LiteralPath $partialPath -Destination $archivePath -Force
     }
     $zip = [IO.Compression.ZipFile]::OpenRead($archivePath)
+    $usesWebp = $theme.image -ceq 'background.webp'
+    $webpPath = Join-Path $stageRoot "$versionId.webp"
     try {
         foreach ($fileName in @('manifest.json', 'theme.json', $theme.image)) {
             $asset = $zip.GetEntry($fileName)
             if ($null -eq $asset) { throw "DreamSkin package is missing $fileName for $($theme.id)." }
-            [IO.Compression.ZipFileExtensions]::ExtractToFile($asset, (Join-Path $destination $fileName))
+            $filePath = if ($fileName -ceq 'background.webp') { $webpPath } else { Join-Path $destination $fileName }
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($asset, $filePath)
         }
     } finally {
         $zip.Dispose()
     }
+    if ($usesWebp) {
+        $pngPath = Join-Path $destination 'background.png'
+        & (Get-WebpDecoder $stageRoot) -quiet $webpPath -o $pngPath
+        if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $pngPath)) {
+            throw "Could not decode the DreamSkin wallpaper for $($theme.id)."
+        }
+        return $pngPath
+    }
+    return (Join-Path $destination $theme.image)
 }
 
 function New-ThemePreview($artPath, $previewPath) {
@@ -72,24 +149,13 @@ $savedTemp = $env:TEMP
 $savedTmp = $env:TMP
 $env:TEMP = $tempRoot
 $env:TMP = $tempRoot
+$stageRoot = $null
 
 try {
-    if (-not (Test-Path -LiteralPath $nodeExe) -or -not (Test-Path -LiteralPath $npmCli)) {
-        $nodeZip = Join-Path $downloadRoot "$nodeDistribution.zip"
-        if (-not (Test-Path -LiteralPath $nodeZip)) {
-            $partialZip = "$nodeZip.partial"
-            & curl.exe --fail --silent --show-error --retry 2 --max-time 180 "https://nodejs.org/dist/v$nodeVersion/$nodeDistribution.zip" --output $partialZip
-            if ($LASTEXITCODE -ne 0) { throw 'Node.js download failed.' }
-            if ((Get-FileHash -LiteralPath $partialZip -Algorithm SHA256).Hash -ne $nodeChecksum) {
-                throw 'Node.js download checksum did not match.'
-            }
-            Move-Item -LiteralPath $partialZip -Destination $nodeZip
-        }
-        if ((Get-FileHash -LiteralPath $nodeZip -Algorithm SHA256).Hash -ne $nodeChecksum) {
-            throw 'Cached Node.js archive checksum did not match.'
-        }
-        Expand-Archive -LiteralPath $nodeZip -DestinationPath $toolRoot -Force
-    }
+    $node = Get-ProjectNode $projectRoot
+    $nodeRoot = $node.Root
+    $nodeExe = $node.Executable
+    $npmCli = $node.Npm
 
     foreach ($fileName in @('package.json', 'package-lock.json')) {
         Copy-Item -LiteralPath (Join-Path $desktopSource $fileName) -Destination (Join-Path $desktopTools $fileName)
@@ -123,19 +189,25 @@ try {
 
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     Add-Type -AssemblyName System.Drawing
-    foreach ($fileName in @('catalog.json', 'gallery.css', 'picker.css')) {
+    foreach ($fileName in @('gallery.css', 'picker.css', 'workspace.css')) {
         Copy-Item -LiteralPath (Join-Path $sourceAssets $fileName) -Destination $stagedAssets
     }
-    $catalog = Get-Content -LiteralPath (Join-Path $sourceAssets 'catalog.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $entries = Get-Content -LiteralPath (Join-Path $sourceAssets 'catalog.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $catalog = @($entries | Where-Object { $_.builtIn -eq $true })
+    if ($catalog.Count -ne 12 -or @($catalog.id | Sort-Object -Unique).Count -ne 12 -or $catalog.id -notcontains 'deepseek') {
+        throw 'The Windows installer requires exactly 12 distinct built-in themes, including DeepSeek.'
+    }
+    $catalogJson = ConvertTo-Json -InputObject $catalog -Depth 8
+    [IO.File]::WriteAllText((Join-Path $stagedAssets 'catalog.json'), $catalogJson, [Text.UTF8Encoding]::new($false))
     foreach ($theme in $catalog) {
         $directory = if ($theme.directory) { $theme.directory } else { $theme.id }
-        if ($directory -cnotmatch '^[a-z0-9][a-z0-9._-]{0,63}$' -or $theme.image -cnotmatch '^background\.(jpg|png)$') {
+        if ($directory -cnotmatch '^[a-z0-9][a-z0-9._-]{0,63}$' -or $theme.image -cnotmatch '^background\.(jpg|png|webp)$') {
             throw 'Invalid theme directory or wallpaper name.'
         }
         $destination = Join-Path $stagedAssets $directory
         New-Item -ItemType Directory -Path $destination | Out-Null
         if ($theme.versionId) {
-            Copy-DreamSkinAssets $theme $destination $stageRoot
+            $wallpaperPath = Copy-DreamSkinAssets $theme $destination $stageRoot
         } else {
             $whaleAssets = Join-Path $sourceAssets $directory
             $artPath = Join-Path $whaleAssets $theme.image
@@ -145,11 +217,15 @@ try {
             foreach ($fileName in @('theme.json', $theme.image, 'antigravity.css')) {
                 Copy-Item -LiteralPath (Join-Path $whaleAssets $fileName) -Destination $destination
             }
+            $wallpaperPath = Join-Path $destination $theme.image
         }
-        New-ThemePreview (Join-Path $destination $theme.image) (Join-Path $destination 'preview.jpg')
+        New-ThemePreview $wallpaperPath (Join-Path $destination 'preview.jpg')
     }
     Copy-Item -LiteralPath $nodeExe, (Join-Path $nodeRoot 'LICENSE') -Destination $stagedRuntime
+    Copy-WebpRuntime $stagedRuntime $stageRoot
     Copy-Item -LiteralPath (Join-Path $projectRoot 'README.md') -Destination $stagedPackage
+    $community = @{ origin = $CommunityOrigin } | ConvertTo-Json -Compress
+    [IO.File]::WriteAllText((Join-Path $stagedPlugin 'community.json'), $community, [Text.UTF8Encoding]::new($false))
 
     $version = (Get-Content -LiteralPath (Join-Path $desktopSource 'package.json') -Raw | ConvertFrom-Json).version
     $manifest = @{
@@ -169,8 +245,9 @@ try {
         "/out:$setupExe" (Join-Path $projectRoot 'windows\Setup.cs') (Join-Path $projectRoot 'windows\StartupSplash.cs')
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $setupExe)) { throw 'Windows installer compilation failed.' }
 
-    $zipPath = Join-Path $outputRoot "$packageName-$version-win-x64.zip"
-    $portableRoot = Join-Path $outputRoot $packageName
+    $portableName = "$packageName-$version-win-x64"
+    $zipPath = Join-Path $outputRoot "$portableName.zip"
+    $portableRoot = Join-Path $outputRoot $portableName
     $stageZip = Join-Path $stageRoot 'portable.zip'
     Compress-Archive -LiteralPath $stagedPackage -DestinationPath $stageZip
 
@@ -182,9 +259,28 @@ try {
         (Join-Path $projectRoot 'windows\StandaloneSetup.cs')
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $stagedRelease)) { throw 'Standalone installer compilation failed.' }
 
-    New-Item -ItemType Directory -Force -Path $portableRoot | Out-Null
-    foreach ($item in Get-ChildItem -LiteralPath $stagedPackage) {
-        Copy-Item -LiteralPath $item.FullName -Destination $portableRoot -Recurse -Force
+    $dist = Get-Item -LiteralPath $outputRoot
+    $stage = Get-Item -LiteralPath $stageRoot
+    if ($dist.FullName -ne $outputRoot -or $stage.FullName -ne $stageRoot -or
+        ($dist.Attributes -band [IO.FileAttributes]::ReparsePoint) -or ($stage.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw 'The build output and staging directories must be inside the project.'
+    }
+    $previousPortable = Join-Path $stageRoot 'previous-portable'
+    if (Test-Path -LiteralPath $portableRoot) {
+        $previous = Get-Item -LiteralPath $portableRoot
+        if (-not $previous.PSIsContainer -or $previous.Parent.FullName -ne $dist.FullName -or
+            ($previous.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw 'The existing portable output is not a regular output directory.'
+        }
+        [IO.Directory]::Move($previous.FullName, $previousPortable)
+    }
+    try {
+        [IO.Directory]::Move($stagedPackage, $portableRoot)
+    } catch {
+        if ((Test-Path -LiteralPath $previousPortable) -and -not (Test-Path -LiteralPath $portableRoot)) {
+            [IO.Directory]::Move($previousPortable, $portableRoot)
+        }
+        throw
     }
     $releasePath = Join-Path $outputRoot $releaseName
     Move-Item -LiteralPath $stageZip -Destination $zipPath -Force
@@ -195,4 +291,11 @@ try {
 } finally {
     $env:TEMP = $savedTemp
     $env:TMP = $savedTmp
+    if ($stageRoot -and (Test-Path -LiteralPath $stageRoot -PathType Container)) {
+        $stage = Get-Item -LiteralPath $stageRoot
+        if ($stage.Parent.FullName -eq (Resolve-Path -LiteralPath $tempRoot).Path -and
+            -not ($stage.Attributes -band [IO.FileAttributes]::ReparsePoint) -and $stage.Name -cmatch '^package-[0-9a-f]{32}$') {
+            Remove-Item -LiteralPath $stage.FullName -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
 }

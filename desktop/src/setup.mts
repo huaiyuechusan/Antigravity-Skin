@@ -3,9 +3,10 @@ import { randomUUID } from 'node:crypto';
 import { copyFile, cp, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, unlink, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { findAntigravity, powershell } from './antigravity.mjs';
+import { preserveLibraryThemes } from './library-theme.mjs';
 import { pluginId, readSelection, saveSelection } from './preferences.mjs';
 
 const exec = promisify(execFile);
@@ -60,12 +61,12 @@ async function register(path: string, install: boolean): Promise<void> {
   await writeAtomic(path, `${JSON.stringify(config, null, 2)}\n`);
 }
 
-async function createShortcut(path: string, launcher: string, executable: string): Promise<void> {
+async function createShortcut(path: string, launcher: string, executable: string, args: string): Promise<void> {
   const command = [
     '$shell = New-Object -ComObject WScript.Shell',
     '$link = $shell.CreateShortcut($env:ANTIGRAVITY_SKIN_SHORTCUT_FILE)',
     '$link.TargetPath = $env:ANTIGRAVITY_SKIN_SHORTCUT_TARGET',
-    '$link.Arguments = "--launch"',
+    '$link.Arguments = $env:ANTIGRAVITY_SKIN_SHORTCUT_ARGS',
     '$link.WorkingDirectory = Split-Path -Parent $link.TargetPath',
     '$link.IconLocation = $env:ANTIGRAVITY_SKIN_SHORTCUT_ICON + ",0"',
     '$link.Save()',
@@ -78,6 +79,7 @@ async function createShortcut(path: string, launcher: string, executable: string
       ANTIGRAVITY_SKIN_SHORTCUT_FILE: path,
       ANTIGRAVITY_SKIN_SHORTCUT_TARGET: launcher,
       ANTIGRAVITY_SKIN_SHORTCUT_ICON: executable,
+      ANTIGRAVITY_SKIN_SHORTCUT_ARGS: args,
     },
   });
 }
@@ -101,15 +103,23 @@ async function setup(install: boolean, programs: string): Promise<void> {
   if (resolve(source).toLowerCase() === installed.toLowerCase()) throw new Error('请使用解压后的安装器。');
 
   await mkdir(programs, { recursive: true });
-  const shortcut = join(programs, 'Antigravity (Skin).lnk');
-  const previousShortcut = await readFile(shortcut).catch(missing);
-  const temporaryShortcut = join(programs, `.antigravity-skin-${randomUUID()}.lnk`);
+  const shortcuts = await Promise.all([
+    ['Antigravity (Skin).lnk', '--launch'],
+    ['Antigravity Skin - 导入主题 ZIP.lnk', '--import-theme'],
+  ].map(async ([name, args]) => {
+    const path = join(programs, name!);
+    return {
+      path, args: args!,
+      previous: await readFile(path).catch(missing),
+      temporary: join(programs, `.antigravity-skin-${randomUUID()}.lnk`),
+      changed: false,
+    };
+  }));
   const stage = await mkdtemp(join(root, '.antigravity-skin-'));
   const payload = join(stage, 'plugin');
   const backup = join(stage, 'previous');
   let moved = false;
   let promoted = false;
-  let linked = false;
   let cleanup = true;
   try {
     if (executable) {
@@ -125,9 +135,16 @@ async function setup(install: boolean, programs: string): Promise<void> {
         restart_policy: 'always',
         has_web_ui: false,
       }, null, 2));
-      await createShortcut(temporaryShortcut, join(installed, launcherName), executable);
+      for (const shortcut of shortcuts) {
+        await createShortcut(shortcut.temporary, join(installed, launcherName), executable, shortcut.args);
+      }
     }
     if (existing) {
+      if (install) {
+        await preserveLibraryThemes(
+          new URL('assets/', pathToFileURL(`${installed}/`)), new URL('../assets/', import.meta.url),
+        );
+      }
       await rename(installed, backup).catch((error: NodeJS.ErrnoException) => {
         if (error.code === 'EPERM' || error.code === 'EBUSY' || error.code === 'EACCES') {
           throw new Error('请从应用菜单退出 Antigravity，然后重新运行安装器。');
@@ -139,19 +156,21 @@ async function setup(install: boolean, programs: string): Promise<void> {
     if (install) {
       await rename(payload, installed);
       promoted = true;
-      await rename(temporaryShortcut, shortcut);
-    } else if (existing) {
-      await unlink(shortcut).catch(missing);
     }
-    linked = install || Boolean(existing);
+    for (const shortcut of shortcuts) {
+      if (install) await rename(shortcut.temporary, shortcut.path);
+      else if (existing) await unlink(shortcut.path).catch(missing);
+      shortcut.changed = install || Boolean(existing);
+    }
     await register(join(root, 'config.json'), install);
   } catch (error) {
     try {
       if (promoted) await rename(installed, payload);
       if (moved) await rename(backup, installed);
-      if (linked) {
-        if (previousShortcut) await writeAtomic(shortcut, previousShortcut);
-        else await unlink(shortcut).catch(missing);
+      for (const shortcut of shortcuts) {
+        if (!shortcut.changed) continue;
+        if (shortcut.previous) await writeAtomic(shortcut.path, shortcut.previous);
+        else await unlink(shortcut.path).catch(missing);
       }
     } catch {
       cleanup = false;
@@ -159,7 +178,7 @@ async function setup(install: boolean, programs: string): Promise<void> {
     }
     throw error;
   } finally {
-    await unlink(temporaryShortcut).catch(() => undefined);
+    await Promise.all(shortcuts.map(({ temporary }) => unlink(temporary).catch(() => undefined)));
     if (cleanup && dirname(await realpath(stage)) === root) {
       await rm(stage, { recursive: true, force: true }).catch(() => undefined);
     }

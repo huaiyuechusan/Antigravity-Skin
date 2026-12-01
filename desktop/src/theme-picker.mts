@@ -98,8 +98,8 @@ export function installPicker(options: ThemeOption[], state: PickerUpdate, bindi
   const bundled = grid('选择主题');
   const custom = document.createElement('section');
   const customTitle = document.createElement('h3');
-  customTitle.textContent = '我的壁纸';
-  const customGrid = grid('我的壁纸');
+  customTitle.textContent = '我的主题与壁纸';
+  const customGrid = grid('我的主题与壁纸');
   custom.append(customTitle, customGrid);
   themeLists.append(bundled, custom);
 

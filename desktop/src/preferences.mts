@@ -9,9 +9,10 @@ export const pluginId = 'antigravity-skin';
 const profileKey = customProfile
   ? `-${createHash('sha256').update(resolve(customProfile).toLowerCase()).digest('hex').slice(0, 20)}`
   : '';
-const data = join(homedir(), '.gemini', 'antigravity', 'plugin_data', pluginId);
-const file = join(data, `theme-selection${profileKey}.json`);
-export const wallpaperData = join(data, `wallpapers${profileKey}`);
+export const pluginData = join(homedir(), '.gemini', 'antigravity', 'plugin_data', pluginId);
+const file = join(pluginData, `theme-selection${profileKey}.json`);
+export const wallpaperData = join(pluginData, `wallpapers${profileKey}`);
+export const communityThemeData = join(pluginData, `community-themes${profileKey}`);
 
 export async function readSelection(source: string | URL = file): Promise<string | undefined> {
   try {

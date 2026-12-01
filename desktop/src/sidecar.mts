@@ -1,39 +1,38 @@
-import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:net';
-import { homedir } from 'node:os';
-import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { attachAntigravity, findAntigravity, launchAntigravity, profile } from './antigravity.mjs';
+import { attachAntigravity, findAntigravity, launchAntigravity } from './antigravity.mjs';
 import type { CdpConnection } from './cdp.mjs';
-import { pluginId, readSelection, saveSelection } from './preferences.mjs';
-import { defaultTheme, loadCatalog, loadTheme, loadWallpaperTheme, startupAppearance, type ActiveTheme } from './theme-assets.mjs';
+import {
+  forwardApplication, readApplication, receiveApplication, sessionEndpoint, type ThemeApplication, type ThemeRequest,
+} from './community-ipc.mjs';
+import {
+  installedVersion, loadCommunityThemes, readCommunityVersion, saveCommunityVersion, type CommunityVersion,
+} from './community-theme.mjs';
+import { readSelection, saveSelection } from './preferences.mjs';
+import { defaultTheme, loadCatalog, loadTheme, loadWallpaperTheme, startupAppearance, type ActiveTheme, type ThemeOption } from './theme-assets.mjs';
 import type { PickerRequest, PickerState, WallpaperDiscovery, WallpaperOption } from './theme-picker.mjs';
 import { ThemeSession } from './theme.mjs';
 import { resolveWallpaperAddress, scanWallpapers, type Wallpaper } from './wallpaper-library.mjs';
 import { WallpaperMediaServer, type MediaGrant } from './wallpaper-media.mjs';
 import { importedOption, loadWallpapers, removeWallpaperRecord, saveWallpaper, type ImportedWallpaper } from './wallpaper-themes.mjs';
 
-const key = createHash('sha256').update(`${homedir()}\0${resolve(profile)}`.toLowerCase()).digest('hex').slice(0, 24);
-const endpoint = `\\\\.\\pipe\\${pluginId}-${key}`;
-
-function claimSession(): Promise<Server | undefined> {
+function claimSession(queue: ThemeApplication[]): Promise<Server | undefined> {
   return new Promise((resolve, reject) => {
-    const server = createServer((socket) => {
-      socket.on('error', () => socket.destroy());
-      socket.end();
-    });
+    const server = createServer((socket) => receiveApplication(socket, queue));
     server.once('error', (error: NodeJS.ErrnoException) => {
       if (error.code === 'EADDRINUSE') resolve(undefined);
       else reject(error);
     });
-    server.listen(endpoint, () => resolve(server));
+    server.listen(sessionEndpoint, () => resolve(server));
   });
 }
 
 async function readThemes() {
-  const [catalog, saved, imported] = await Promise.all([loadCatalog(), readSelection(), loadWallpapers()]);
-  return { catalog, saved, imported };
+  const [catalog, saved, imported, community] = await Promise.all([
+    loadCatalog(), readSelection(), loadWallpapers(), loadCommunityThemes(),
+  ]);
+  return { catalog, saved, imported, community };
 }
 
 function themeError(error: unknown, fallback: string): string {
@@ -48,41 +47,45 @@ export async function runSession(
   connection: CdpConnection,
   themes: Awaited<ReturnType<typeof readThemes>> | undefined,
   onReady?: () => void,
+  applications: ThemeApplication[] = [],
 ): Promise<void> {
-  const [{ catalog, saved, imported }, pickerCss] = await Promise.all([
+  const [{ catalog, saved, imported, community }, pickerCss] = await Promise.all([
     themes ?? readThemes(),
     readFile(new URL('../assets/picker.css', import.meta.url), 'utf8'),
   ]);
-  const choices = [...catalog.values()].map(({ id, name, accent, preview, focusX, focusY }) =>
-    ({ id, name, accent, preview, focusX, focusY }));
+  function option({ id, name, accent, preview, focusX, focusY }: ThemeOption): ThemeOption {
+    return { id, name, accent, preview, focusX, focusY };
+  }
+  const choices = [...catalog.values()].map(option);
   const requests: PickerRequest[] = [];
   const session = new ThemeSession(connection, [defaultTheme, ...choices], pickerCss, (request) => {
     if (requests.length < 8) requests.push(request);
   });
-  const loaded = new Map<string, ActiveTheme>();
   const media = new WallpaperMediaServer();
   let previews = new Map<string, MediaGrant>();
   let candidates = new Map<string, Wallpaper>();
   let active: ActiveTheme | undefined;
   let activeGrant: MediaGrant | undefined;
 
-  function importedOptions() {
-    return [...imported.values()].map((record) => importedOption(record, catalog.get(record.paletteId)?.accent));
+  function palette(id: string) {
+    return catalog.get(id) ?? community.get(id);
   }
 
-  async function builtIn(id: string): Promise<ActiveTheme | undefined> {
+  function importedOptions(nextTheme?: ThemeOption) {
+    const themes = [...community.values()].filter(({ id }) => !catalog.has(id) && id !== nextTheme?.id).map(option);
+    if (nextTheme) themes.push(option(nextTheme));
+    return [...themes, ...[...imported.values()].map((record) => importedOption(record, palette(record.paletteId)?.accent))];
+  }
+
+  async function existingTheme(id: string): Promise<ActiveTheme | undefined> {
     if (id === defaultTheme.id) return;
-    const entry = catalog.get(id);
+    const entry = palette(id);
     if (!entry) throw new Error('该主题已不在列表中。');
-    const cached = loaded.get(id);
-    if (cached) return cached;
-    const theme = await loadTheme(entry);
-    loaded.set(id, theme);
-    return theme;
+    return loadTheme(entry);
   }
 
   async function personal(record: ImportedWallpaper, grant?: MediaGrant): Promise<ActiveTheme> {
-    return loadWallpaperTheme(record.wallpaper.id, catalog.get(record.paletteId), grant?.media, record.cover?.data);
+    return loadWallpaperTheme(record.wallpaper.id, palette(record.paletteId), grant?.media, record.cover?.data);
   }
 
   let state: PickerState = { selectedId: defaultTheme.id, imported: importedOptions() };
@@ -120,7 +123,7 @@ export async function runSession(
     let savedRecord: ImportedWallpaper | undefined;
     try {
       if (record) grant = await media.wallpaper(record.wallpaper);
-      const theme = record ? await personal(record, grant) : await builtIn(id);
+      const theme = record ? await personal(record, grant) : await existingTheme(id);
       const nextState = { ...state, selectedId: id };
       const preview = previews.get(id)?.media;
       const capture = candidate ? { preview: preview?.kind === 'image' ? preview.url : undefined } : undefined;
@@ -148,6 +151,30 @@ export async function runSession(
     }
   }
 
+  async function applyCommunity(version: CommunityVersion) {
+    const candidate = await readCommunityVersion(version);
+    const theme = await loadTheme(candidate);
+    const previous = await installedVersion(version.id);
+    const next = { ...state, selectedId: version.id, imported: importedOptions(candidate), error: undefined };
+    let saved = false;
+    try {
+      const result = await session.sync(theme, next);
+      if (!result.ready) throw new Error(result.error ?? 'Antigravity 未能应用该主题。');
+      await saveCommunityVersion(version.id, version.digest);
+      saved = true;
+      await saveSelection(version.id);
+      community.set(version.id, candidate);
+      activeGrant?.release();
+      activeGrant = undefined;
+      active = theme;
+      state = next;
+    } catch (error) {
+      await session.sync(active, state).catch(() => undefined);
+      if (saved) await saveCommunityVersion(version.id, previous);
+      throw error;
+    }
+  }
+
   async function restoreCover(record: ImportedWallpaper, reason: string) {
     activeGrant?.release();
     activeGrant = undefined;
@@ -166,9 +193,9 @@ export async function runSession(
         } catch (error) {
           await restoreCover(record, themeError(error, '无法加载上次的壁纸，已显示备用背景。'));
         }
-      } else if (catalog.has(saved)) {
+      } else if (palette(saved)) {
         try {
-          active = await builtIn(saved);
+          active = await existingTheme(saved);
           state.selectedId = saved;
         } catch (error) {
           state.error = themeError(error, '无法加载上次选择的主题。');
@@ -199,6 +226,19 @@ export async function runSession(
         state = { ...state, receipt: request.ticket };
       }
       const synced = await session.sync(active, state).catch(() => undefined);
+      const pending = applications[0];
+      if (pending && (synced?.ready || pending.expires <= Date.now())) {
+        applications.shift();
+        try {
+          if (pending.expires <= Date.now()) throw new Error('等待 Antigravity 就绪超时。');
+          if (pending.digest) await applyCommunity({ id: pending.id, digest: pending.digest });
+          else if (catalog.has(pending.id) || pending.id === defaultTheme.id) await select(pending.id);
+          else throw new Error('客户端没有这套内置主题。请更新 Antigravity Skin。');
+          pending.reply();
+        } catch (error) {
+          pending.reply(themeError(error, '无法应用社区主题。'));
+        }
+      }
       if (synced?.ready && onReady) {
         onReady();
         onReady = undefined;
@@ -210,33 +250,46 @@ export async function runSession(
       await delay(400);
     }
   } finally {
+    for (const request of applications.splice(0)) request.reply('Antigravity 已关闭。');
     media.close();
   }
 }
 
-async function run(launch: boolean): Promise<void> {
+async function run(launch: boolean, application?: ThemeRequest): Promise<void> {
   const settings = JSON.parse(await readFile(new URL('../launch.json', import.meta.url), 'utf8')) as { executable: string };
   const executable = await findAntigravity(settings.executable);
   let themes: Awaited<ReturnType<typeof readThemes>> | undefined;
-  let lease = launch ? await claimSession() : undefined;
+  const applications: ThemeApplication[] = [];
+  let lease = launch ? await claimSession(applications) : undefined;
   try {
     if (launch) {
+      if (application && !lease) {
+        await forwardApplication(application);
+        console.log('applied');
+        return;
+      }
       if (lease) {
         themes = await readThemes().catch(() => undefined);
         const saved = themes?.saved;
         const record = saved ? themes?.imported.get(saved) : undefined;
-        const theme = saved ? themes?.catalog.get(record?.paletteId ?? saved) : undefined;
+        const themeId = record?.paletteId ?? saved;
+        const theme = themeId ? themes?.catalog.get(themeId) ?? themes?.community.get(themeId) : undefined;
         console.log(`startup ${JSON.stringify(startupAppearance(theme, record ? record.cover?.path ?? null : undefined))}`);
       }
       await launchAntigravity(executable);
+      if (application) applications.push({
+        ...application,
+        expires: Date.now() + 20_000,
+        reply: (error) => console.log(error ? `install-error ${error}` : 'applied'),
+      });
     }
     const deadline = Date.now() + 15_000;
     for (;;) {
       const connection = await attachAntigravity(executable);
       if (connection) {
         try {
-          if (!launch) lease = await claimSession();
-          if (lease) await runSession(connection, themes, launch ? () => console.log('ready') : undefined);
+          if (!launch) lease = await claimSession(applications);
+          if (lease) await runSession(connection, themes, launch ? () => console.log('ready') : undefined, applications);
         } finally {
           connection.close();
           lease?.close();
@@ -256,7 +309,11 @@ async function run(launch: boolean): Promise<void> {
 
 if (import.meta.main) {
   try {
-    await run(process.argv[2] === '--launch');
+    const args = process.argv.slice(2);
+    const launch = args[0] === '--launch';
+    const application = launch && args[1] === '--apply' ? readApplication(args.slice(2).join(' ')) : undefined;
+    if (args.length > 1 && !application) throw new Error('主题安装请求无效。');
+    await run(launch, application);
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;

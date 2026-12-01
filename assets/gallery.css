@@ -8,7 +8,7 @@ body.theme-standalone {
   --skin-popover: color-mix(in srgb, var(--skin-shell) 68%, transparent);
   --skin-action: color-mix(in srgb, var(--skin-accent) 80%, var(--skin-ink));
   --skin-action-text: var(--skin-contrast);
-  --skin-wash: linear-gradient(103deg,
+  --skin-default-wash: linear-gradient(103deg,
     color-mix(in srgb, var(--skin-base) 32%, transparent),
     color-mix(in srgb, var(--skin-base) 18%, transparent) 44%,
     color-mix(in srgb, var(--skin-base) 6%, transparent) 81%);
@@ -58,7 +58,7 @@ body.theme-standalone {
   --color-placeholder: var(--placeholder);
   --color-selection-background: color-mix(in srgb, var(--skin-accent-alt) 32%, var(--skin-paper));
   color: var(--foreground) !important;
-  background: var(--skin-wash) fixed,
+  background: var(--skin-wash, var(--skin-default-wash)) fixed,
     var(--skin-wallpaper, none) var(--skin-focus-x) var(--skin-focus-y) / cover no-repeat fixed,
     var(--skin-base) !important;
 }
@@ -92,7 +92,7 @@ body:has([data-browser-hole]:not([data-browser-hole="false"])) > [data-antigravi
 [data-antigravity-skin-wallpaper]::after {
   position: absolute;
   inset: 0;
-  background: var(--skin-wash);
+  background: var(--skin-wash, var(--skin-default-wash));
   content: "";
 }
 
@@ -159,10 +159,16 @@ body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false
 body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"]))) :is(
   [data-testid="window-titlebar"],
   header:has([data-testid="title-menu-bar"]),
-  div:has([data-testid="title-menu-bar"]):not(:has([role="navigation"][aria-label="Sidebar"])):not(:has([data-testid="conversation-view"])),
-  [role="navigation"][aria-label="Sidebar"]
+  div:has([data-testid="title-menu-bar"]):not(:has([role="navigation"][aria-label="Sidebar"])):not(:has([data-testid="conversation-view"]))
 ) {
   background-color: color-mix(in srgb, var(--skin-shell) 84%, transparent) !important;
+  backdrop-filter: blur(14px) saturate(130%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(130%) !important;
+}
+
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
+  [role="navigation"][aria-label="Sidebar"] {
+  background-color: rgb(from var(--skin-shell) r g b / 43%) !important;
   backdrop-filter: blur(14px) saturate(130%) !important;
   -webkit-backdrop-filter: blur(14px) saturate(130%) !important;
 }
@@ -195,7 +201,10 @@ body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false
     [class*="from-sidebar"],
     [class*="from-background"],
     [style*="linear-gradient"]
-  ):not([data-testid="new-conversation-button"]):not([data-testid="conversation-row-sidebar"]):not([class*="bg-sidebar-secondary"]) {
+  ):not(
+    [data-testid="new-conversation-button"], [data-testid="conversation-row-sidebar"],
+    [data-testid="section-header"], [data-testid="project-header-container"], [class*="bg-sidebar-secondary"]
+  ) {
   background-color: transparent !important;
   background-image: none !important;
 }
@@ -237,13 +246,14 @@ body.theme-standalone [data-testid="conversation-view"] [data-testid="user-input
   -webkit-backdrop-filter: none !important;
 }
 
-body.theme-standalone [data-testid="conversation-view"] [data-testid="user-input-step"] [class*="bg-card-border"] {
+body.theme-standalone [data-testid="conversation-view"] [data-testid="user-input-step"]:not(:has(.agy-user-bubble))
+  [class*="bg-card-border"] {
   background-color: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
 }
 
-body.theme-standalone [data-testid="conversation-view"] [data-testid="user-input-step"]
+body.theme-standalone [data-testid="conversation-view"] [data-testid="user-input-step"]:not(:has(.agy-user-bubble))
   :is(
     [class*="bg-card-border"] > [class~="bg-card"],
     [data-testid="lifted-context-menu-trigger"] > .bg-card,
@@ -259,8 +269,9 @@ body.theme-standalone [data-testid="conversation-view"] [data-testid="user-input
     0 10px 26px -12px rgb(0 0 0 / .32) !important;
 }
 
-/* AI 回复正文：基础态上下 0 内边距 + 无 border + 纯 inset 玻璃边（内容高度 0px 时整块为 0px，绝不在 Working 上方撑出空横条） */
-body.theme-standalone [data-testid="conversation-view"] [data-testid="agent-response"] {
+body.theme-standalone [data-testid="conversation-view"] [data-testid="agent-response"]:not(:has(
+  > :is([data-step-list], [data-step-rows], [data-testid="turn-cards-container"])
+)) {
   background-color: var(--skin-message) !important;
   backdrop-filter: blur(12px) saturate(135%) !important;
   -webkit-backdrop-filter: blur(12px) saturate(135%) !important;
@@ -272,8 +283,9 @@ body.theme-standalone [data-testid="conversation-view"] [data-testid="agent-resp
     inset 0 1px 0 color-mix(in srgb, #ffffff 14%, transparent) !important;
 }
 
-/* 只有出现真正可见的正文/文件变更卡/Artifact 卡片时，才补上上下 12px 呼吸内边距与外投影 */
-body.theme-standalone [data-testid="conversation-view"] [data-testid="agent-response"]:has(
+body.theme-standalone [data-testid="conversation-view"] [data-testid="agent-response"]:not(:has(
+  > :is([data-step-list], [data-step-rows], [data-testid="turn-cards-container"])
+)):has(
   [data-testid="planner-response-text"],
   [data-testid="trajectory-file-changes"],
   .artifact-card,
@@ -382,7 +394,7 @@ body.theme-standalone .onboarding-shell .entrance-footer:has(a[href], button:not
 @media (max-width: 960px), (max-aspect-ratio: 4/3) {
   body.theme-standalone {
     --skin-focus-x: var(--skin-narrow-focus-x);
-    --skin-wash: linear-gradient(90deg,
+    --skin-default-wash: linear-gradient(90deg,
       color-mix(in srgb, var(--skin-base) 65%, transparent),
       color-mix(in srgb, var(--skin-base) 28%, transparent));
   }

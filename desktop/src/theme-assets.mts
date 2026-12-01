@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { isAppearance, maxPreviewBytes, sha256Pattern, themeObject, type Appearance, type Palette } from './theme-package.mjs';
 import type { WallpaperKind } from './wallpaper-library.mjs';
 import type { WallpaperMedia } from './wallpaper-media.mjs';
 
@@ -16,20 +17,23 @@ const palette = {
   line: 'line',
 } as const;
 
-type Appearance = 'light' | 'dark' | 'auto';
-type Palette = Record<keyof typeof palette, string>;
 type ThemeImage = 'background.jpg' | 'background.png';
 
-interface ThemeEntry {
+export interface ThemeEntry {
   id: string;
   displayName?: string;
   directory?: string;
-  image: ThemeImage;
+  image: ThemeImage | 'background.webp';
   narrowFocusX?: number;
   appearance?: Appearance;
   colors?: Partial<Palette>;
   darkColors?: Partial<Palette>;
   startupMotion?: string;
+}
+
+export interface LibraryEntry extends ThemeEntry {
+  versionId: string;
+  packageSha256: string;
 }
 
 export interface ThemeOption {
@@ -42,7 +46,7 @@ export interface ThemeOption {
   kind?: WallpaperKind;
 }
 
-interface ThemeDefinition extends ThemeOption {
+export interface ThemeDefinition extends ThemeOption {
   directory: URL;
   image: ThemeImage;
   appearance: Appearance;
@@ -52,6 +56,7 @@ interface ThemeDefinition extends ThemeOption {
   focusY: number;
   narrowFocusX: number;
   startupMotion: string;
+  overlay?: number;
 }
 
 export interface ActiveTheme {
@@ -68,11 +73,35 @@ export interface ActiveTheme {
 export const defaultTheme: ThemeOption = { id: 'default', name: 'Antigravity 默认' };
 export const whaleThemeId = 'deepseek';
 export const themeIdPattern = /^[a-z0-9][a-z0-9._-]{0,63}$/;
+const reservedThemeId = /^(?:(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)|community-|wallpaper-)/;
+
+export function isLibraryThemeId(id: string): boolean {
+  return themeIdPattern.test(id) && id !== defaultTheme.id && id !== whaleThemeId
+    && !reservedThemeId.test(id) && !id.endsWith('.');
+}
+
+export function readLibraryEntry(input: unknown, id: string): LibraryEntry {
+  const { id: returnedId, image, versionId, packageSha256, displayName, appearance, narrowFocusX, startupMotion, colors, darkColors } = themeObject(input);
+  if (!isLibraryThemeId(id) || returnedId !== id || typeof versionId !== 'string' || !/^ver_[a-f0-9]{20}$/.test(versionId)
+    || typeof packageSha256 !== 'string' || !sha256Pattern.test(packageSha256)
+    || (image !== 'background.jpg' && image !== 'background.png' && image !== 'background.webp')) {
+    throw new Error('主题库返回的主题资料无效。');
+  }
+  return {
+    id, image, versionId, packageSha256,
+    displayName: typeof displayName === 'string' ? displayName : undefined,
+    appearance: isAppearance(appearance) ? appearance : undefined,
+    narrowFocusX: typeof narrowFocusX === 'number' ? narrowFocusX : undefined,
+    startupMotion: typeof startupMotion === 'string' ? startupMotion : undefined,
+    colors: colors === undefined ? undefined : themeObject(colors) as Partial<Palette>,
+    darkColors: darkColors === undefined ? undefined : themeObject(darkColors) as Partial<Palette>,
+  };
+}
 
 const assets = new URL('../assets/', import.meta.url);
-const rgbaColor = /^rgba\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(?:0(?:\.\d+)?|1(?:\.0+)?)\s*\)$/;
+const rgbaColor = /^rgba\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(?:0|0?\.\d+|1(?:\.0+)?)\s*\)$/;
 const startupMotions = new Set(['mist', 'moonlight', 'sunlight', 'rain', 'pop', 'tide']);
-type ThemeLook = Pick<ThemeDefinition, 'appearance' | 'colors' | 'darkColors' | 'focusX' | 'focusY' | 'narrowFocusX'>;
+type ThemeLook = Pick<ThemeDefinition, 'appearance' | 'colors' | 'darkColors' | 'focusX' | 'focusY' | 'narrowFocusX' | 'overlay'>;
 const neutralLook: ThemeLook = {
   appearance: 'auto',
   focusX: 0.5,
@@ -102,10 +131,6 @@ function readColors(source: Record<string, unknown>, name: string): Palette {
   })) as Palette;
 }
 
-function validAppearance(appearance: unknown): appearance is Appearance {
-  return appearance === 'light' || appearance === 'dark' || appearance === 'auto';
-}
-
 function focus(value: unknown, fallback: number): number {
   return typeof value === 'number' && value >= 0 && value <= 1 ? value : fallback;
 }
@@ -129,46 +154,60 @@ export function startupAppearance(theme?: ThemeDefinition, cover?: string | null
   };
 }
 
+export async function readCatalogEntries(root = assets): Promise<ThemeEntry[]> {
+  return JSON.parse(await readFile(new URL('catalog.json', root), 'utf8')) as ThemeEntry[];
+}
+
+export function catalogThemeDirectory(entry: ThemeEntry, root = assets): URL {
+  const directory = entry.directory ?? entry.id;
+  if (!themeIdPattern.test(directory)) throw new Error('主题目录无效，请重新安装主题插件。');
+  return new URL(`${directory}/`, root);
+}
+
+export function catalogImage(source: ThemeEntry['image']): ThemeImage {
+  return source === 'background.webp' ? 'background.png' : source;
+}
+
+export async function loadCatalogTheme(entry: ThemeEntry, directory = catalogThemeDirectory(entry)): Promise<ThemeDefinition> {
+  const { id, image: sourceImage } = entry;
+  const image = catalogImage(sourceImage);
+  if (!themeIdPattern.test(id) || id === defaultTheme.id || (image !== 'background.jpg' && image !== 'background.png')) {
+    throw new Error('主题目录无效，请重新安装主题插件。');
+  }
+  const [themeJson, preview] = await Promise.all([
+    readFile(new URL('theme.json', directory), 'utf8'),
+    readFile(new URL('preview.jpg', directory)),
+  ]);
+  const theme = JSON.parse(themeJson) as {
+    id?: string;
+    name?: string;
+    image?: string;
+    appearance?: Appearance;
+    colors?: Record<string, unknown>;
+    art?: { focusX?: unknown; focusY?: unknown };
+  };
+  const appearance = entry.appearance ?? theme.appearance;
+  if (theme.id !== id || theme.image !== sourceImage || typeof theme.name !== 'string' || !theme.name.trim()
+    || preview[0] !== 0xff || preview[1] !== 0xd8 || preview.length > maxPreviewBytes
+    || !isAppearance(appearance)) {
+    throw new Error(`主题 ${id} 的资料无效，请重新安装主题插件。`);
+  }
+  const name = entry.displayName?.trim() || theme.name;
+  const colors = readColors({ ...theme.colors, ...entry.colors }, name);
+  const darkColors = entry.darkColors && readColors({ ...colors, ...entry.darkColors }, name);
+  const focusX = focus(theme.art?.focusX, 0.5);
+  const motion = entry.startupMotion ?? 'glow';
+  return {
+    id, directory, image, appearance, colors, darkColors, name, accent: colors.accent,
+    preview: preview.toString('base64'),
+    focusX, focusY: focus(theme.art?.focusY, 0.5), narrowFocusX: focus(entry.narrowFocusX, focusX),
+    startupMotion: startupMotions.has(motion) ? motion : 'glow',
+  };
+}
+
 export async function loadCatalog(): Promise<Map<string, ThemeDefinition>> {
-  const entries = JSON.parse(await readFile(new URL('catalog.json', assets), 'utf8')) as ThemeEntry[];
-  const themes = await Promise.all(entries.map(async (entry): Promise<ThemeDefinition> => {
-    const { id, image } = entry;
-    const directoryName = entry.directory ?? id;
-    if (!themeIdPattern.test(id) || !themeIdPattern.test(directoryName) || id === defaultTheme.id
-      || (image !== 'background.jpg' && image !== 'background.png')) {
-      throw new Error('主题目录无效，请重新安装主题插件。');
-    }
-    const directory = new URL(`${directoryName}/`, assets);
-    const [themeJson, preview] = await Promise.all([
-      readFile(new URL('theme.json', directory), 'utf8'),
-      readFile(new URL('preview.jpg', directory)),
-    ]);
-    const theme = JSON.parse(themeJson) as {
-      id?: string;
-      name?: string;
-      image?: string;
-      appearance?: Appearance;
-      colors?: Record<string, unknown>;
-      art?: { focusX?: unknown; focusY?: unknown };
-    };
-    const appearance = entry.appearance ?? theme.appearance;
-    if (theme.id !== id || theme.image !== image || typeof theme.name !== 'string' || !theme.name.trim()
-      || preview[0] !== 0xff || preview[1] !== 0xd8 || preview.length > 160_000
-      || !validAppearance(appearance)) {
-      throw new Error(`主题 ${id} 的资料无效，请重新安装主题插件。`);
-    }
-    const name = entry.displayName?.trim() || theme.name;
-    const colors = readColors({ ...theme.colors, ...entry.colors }, name);
-    const darkColors = entry.darkColors && readColors({ ...colors, ...entry.darkColors }, name);
-    const focusX = focus(theme.art?.focusX, 0.5);
-    const motion = entry.startupMotion ?? 'glow';
-    return {
-      id, directory, image, appearance, colors, darkColors, name, accent: colors.accent,
-      preview: preview.toString('base64'),
-      focusX, focusY: focus(theme.art?.focusY, 0.5), narrowFocusX: focus(entry.narrowFocusX, focusX),
-      startupMotion: startupMotions.has(motion) ? motion : 'glow',
-    };
-  }));
+  const entries = await readCatalogEntries();
+  const themes = await Promise.all(entries.map((entry) => loadCatalogTheme(entry)));
   const catalog = new Map(themes.map((theme) => [theme.id, theme]));
   if (!catalog.has(whaleThemeId) || catalog.size !== themes.length) throw new Error('主题目录不完整。');
   return catalog;
@@ -215,6 +254,10 @@ function themeStylesheet(id: string, theme: ThemeLook, css: string, whale: boole
       `  --skin-focus-y: ${theme.focusY * 100}%;`,
       `  --skin-narrow-focus-x: ${theme.narrowFocusX * 100}%;`,
     );
+    if (theme.overlay !== undefined) {
+      const shade = `rgb(0 0 0 / ${theme.overlay})`;
+      variables.push(`  --skin-wash: linear-gradient(${shade}, ${shade});`);
+    }
   }
   return `body.theme-standalone {
   --antigravity-skin-theme: ${id};
@@ -224,10 +267,18 @@ ${whale ? '' : modes(theme)}
 ${css}`;
 }
 
+async function loadThemeCss(cssUrl: URL): Promise<string> {
+  const [theme, workspace] = await Promise.all([
+    readFile(cssUrl, 'utf8'),
+    readFile(new URL('workspace.css', assets), 'utf8'),
+  ]);
+  return `${theme}\n${workspace}`;
+}
+
 export async function loadTheme(theme: ThemeDefinition): Promise<ActiveTheme> {
   const whale = theme.id === whaleThemeId;
   const cssUrl = whale ? new URL('antigravity.css', theme.directory) : new URL('gallery.css', assets);
-  const [art, css] = await Promise.all([readFile(new URL(theme.image, theme.directory)), readFile(cssUrl, 'utf8')]);
+  const [art, css] = await Promise.all([readFile(new URL(theme.image, theme.directory)), loadThemeCss(cssUrl)]);
   const jpeg = theme.image === 'background.jpg';
   if (jpeg ? art[0] !== 0xff || art[1] !== 0xd8 : art.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') {
     throw new Error(`主题 ${theme.name} 的壁纸无效，请重新安装主题插件。`);
@@ -246,7 +297,7 @@ export async function loadTheme(theme: ThemeDefinition): Promise<ActiveTheme> {
 export async function loadWallpaperTheme(
   id: string, paletteTheme: ThemeDefinition | undefined, media?: WallpaperMedia, cover?: string,
 ): Promise<ActiveTheme> {
-  const css = await readFile(new URL('gallery.css', assets), 'utf8');
+  const css = await loadThemeCss(new URL('gallery.css', assets));
   const look = { ...(paletteTheme ?? neutralLook), focusX: 0.5, focusY: 0.5, narrowFocusX: 0.5 };
   return {
     id,
