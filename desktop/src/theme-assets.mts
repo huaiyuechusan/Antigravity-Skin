@@ -24,7 +24,7 @@ interface ThemeEntry {
   id: string;
   displayName?: string;
   directory?: string;
-  image: ThemeImage;
+  image: ThemeImage | 'background.webp';
   narrowFocusX?: number;
   appearance?: Appearance;
   colors?: Partial<Palette>;
@@ -70,7 +70,7 @@ export const whaleThemeId = 'deepseek';
 export const themeIdPattern = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 
 const assets = new URL('../assets/', import.meta.url);
-const rgbaColor = /^rgba\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(?:0(?:\.\d+)?|1(?:\.0+)?)\s*\)$/;
+const rgbaColor = /^rgba\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(?:0|0?\.\d+|1(?:\.0+)?)\s*\)$/;
 const startupMotions = new Set(['mist', 'moonlight', 'sunlight', 'rain', 'pop', 'tide']);
 type ThemeLook = Pick<ThemeDefinition, 'appearance' | 'colors' | 'darkColors' | 'focusX' | 'focusY' | 'narrowFocusX'>;
 const neutralLook: ThemeLook = {
@@ -132,7 +132,8 @@ export function startupAppearance(theme?: ThemeDefinition, cover?: string | null
 export async function loadCatalog(): Promise<Map<string, ThemeDefinition>> {
   const entries = JSON.parse(await readFile(new URL('catalog.json', assets), 'utf8')) as ThemeEntry[];
   const themes = await Promise.all(entries.map(async (entry): Promise<ThemeDefinition> => {
-    const { id, image } = entry;
+    const { id, image: sourceImage } = entry;
+    const image = sourceImage === 'background.webp' ? 'background.png' : sourceImage;
     const directoryName = entry.directory ?? id;
     if (!themeIdPattern.test(id) || !themeIdPattern.test(directoryName) || id === defaultTheme.id
       || (image !== 'background.jpg' && image !== 'background.png')) {
@@ -152,7 +153,7 @@ export async function loadCatalog(): Promise<Map<string, ThemeDefinition>> {
       art?: { focusX?: unknown; focusY?: unknown };
     };
     const appearance = entry.appearance ?? theme.appearance;
-    if (theme.id !== id || theme.image !== image || typeof theme.name !== 'string' || !theme.name.trim()
+    if (theme.id !== id || theme.image !== sourceImage || typeof theme.name !== 'string' || !theme.name.trim()
       || preview[0] !== 0xff || preview[1] !== 0xd8 || preview.length > 160_000
       || !validAppearance(appearance)) {
       throw new Error(`主题 ${id} 的资料无效，请重新安装主题插件。`);

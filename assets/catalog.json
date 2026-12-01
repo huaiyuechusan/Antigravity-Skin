@@ -161,5 +161,553 @@
       "accent": "#b65e42",
       "highlight": "#8f4d37"
     }
+  },
+  {
+    "id": "lock",
+    "image": "background.png",
+    "startupMotion": "mist",
+    "versionId": "ver_c5a11af2d6130e4d9d6f",
+    "packageSha256": "01864366254b3b8917aa1367c7606b9d598cc91a27a78fd26a89c3b040a53002",
+    "narrowFocusX": 0.94
+  },
+  {
+    "id": "faker-s16-theme",
+    "image": "background.png",
+    "startupMotion": "sunlight",
+    "versionId": "ver_291b41b23abe9bb5ac00",
+    "packageSha256": "10a0e5b47847932181827b9a526ddc55012c28c30f34c34b1d20b2b247e7afe1",
+    "narrowFocusX": 0.84
+  },
+  {
+    "id": "wukong",
+    "image": "background.webp",
+    "startupMotion": "mist",
+    "versionId": "ver_ab667004dad5bfec326d",
+    "packageSha256": "b2892300bdfb1229a092c140c5fd5de41fa27b97db6ec7e827c3ae0f9d75af44",
+    "narrowFocusX": 0.5
+  },
+  {
+    "id": "milky-way",
+    "image": "background.jpg",
+    "startupMotion": "moonlight",
+    "versionId": "ver_5f02aacdf1fc16b53c90",
+    "packageSha256": "1d0bdb18bec984ef509e396c6c87c686d20fc28781d19bd0ef575d44a0d5a26e",
+    "narrowFocusX": 0.62,
+    "colors": {
+      "background": "#eceaf4",
+      "panel": "#f6f3fa",
+      "panelAlt": "#e2deee",
+      "accent": "#675192",
+      "accentAlt": "#7e629f",
+      "secondary": "#70869b",
+      "highlight": "#624b8e",
+      "text": "#2c2637",
+      "muted": "#625874",
+      "line": "#cbc1db"
+    },
+    "darkColors": {
+      "background": "#131314",
+      "panel": "#1d1d1e",
+      "panelAlt": "#29292b",
+      "accent": "#a58bd7",
+      "accentAlt": "#8d7bbe",
+      "secondary": "#55768f",
+      "highlight": "#9b8cc6",
+      "text": "#efeff0",
+      "muted": "#939394",
+      "line": "#3f3f40"
+    }
+  },
+  {
+    "id": "jian-xi-yang-theme",
+    "image": "background.png",
+    "startupMotion": "sunlight",
+    "versionId": "ver_39e9254e451200ea80b0",
+    "packageSha256": "6f0869f962c9e5a49c5fc84c0b83b8e5dd1f1eb784b0e6a5f5abfaf66bf10181",
+    "narrowFocusX": 0.37
+  },
+  {
+    "id": "white-dragon-v",
+    "image": "background.png",
+    "startupMotion": "mist",
+    "versionId": "ver_49a8f7b391d65845a937",
+    "packageSha256": "4656a21cdd631e39af001ee6b91a3237bd3320b49973d448422da17972c25b91",
+    "colors": {
+      "background": "#f6f2fa",
+      "panel": "#fcf9ff",
+      "panelAlt": "#ede5f7",
+      "accent": "#7753ad",
+      "highlight": "#66508f",
+      "line": "#d9c9ec"
+    }
+  },
+  {
+    "id": "firefly",
+    "image": "background.jpg",
+    "startupMotion": "pop",
+    "versionId": "ver_db0516661b1ac5bc1590",
+    "packageSha256": "ff29404d4b277075c3a01dbecc63ddc3856ac5a601f97443fa7bee3c4f55c381",
+    "narrowFocusX": 0.58,
+    "colors": {
+      "background": "#e7eef1",
+      "panel": "#eff6f8",
+      "panelAlt": "#dae8ee",
+      "accent": "#a95a0c",
+      "highlight": "#42616b",
+      "line": "#b7ccd2"
+    }
+  },
+  {
+    "id": "usr-49e16299682ecef4aa46.republic",
+    "image": "background.png",
+    "startupMotion": "sunlight",
+    "versionId": "ver_4305ebe83d144535d1ce",
+    "packageSha256": "1a27132a4147f934fa38a787782ae7df8cbc237c388d1df3916352c372a77894",
+    "narrowFocusX": 0.67
+  },
+  {
+    "id": "dreamskin-2560x1440",
+    "image": "background.jpg",
+    "startupMotion": "pop",
+    "versionId": "ver_865603ec56d81578e47a",
+    "packageSha256": "8c3e1abb4bc4ecd0b64d68224c4cd2b5021d226706db9af802d3a50af61b287e",
+    "narrowFocusX": 0.53,
+    "colors": {
+      "background": "#f5eee0",
+      "panel": "#fff8eb",
+      "panelAlt": "#e9dfca",
+      "accent": "#9e4329",
+      "accentAlt": "#b46340",
+      "secondary": "#606d49",
+      "highlight": "#8d3e29",
+      "text": "#352b23",
+      "muted": "#64564b",
+      "line": "#cbc0aa"
+    },
+    "darkColors": {
+      "background": "#131313",
+      "panel": "#1e1e1d",
+      "panelAlt": "#2b2b2a",
+      "accent": "#e97159",
+      "accentAlt": "#d76853",
+      "secondary": "#bcd08d",
+      "highlight": "#dc7b69",
+      "text": "#f0f0ef",
+      "muted": "#939393",
+      "line": "#3f3f3f"
+    }
+  },
+  {
+    "id": "ke-li-si",
+    "image": "background.png",
+    "startupMotion": "moonlight",
+    "versionId": "ver_8c13aa1baf41467bfb28",
+    "packageSha256": "ed328eb1bcfd2e818f706cf6752df29f0cd2020b484d5b281c127ea965b4f6c9"
+  },
+  {
+    "id": "gpt-luna-dragongirl",
+    "image": "background.png",
+    "startupMotion": "pop",
+    "versionId": "ver_81843bb0ee48d7ed2867",
+    "packageSha256": "006c2e92e9ef79be0e8ff1a62b767bf76e9f4fc6f136698104024e33a0db3ef4",
+    "narrowFocusX": 0.76
+  },
+  {
+    "id": "ran-mori-detective",
+    "image": "background.jpg",
+    "startupMotion": "rain",
+    "versionId": "ver_c4385da9d58267d01b7b",
+    "packageSha256": "86655c6936f854d97a635ca66b081f784bf139839187a51e5653028bedc76e60",
+    "narrowFocusX": 0.56
+  },
+  {
+    "id": "crimson-dusk",
+    "image": "background.jpg",
+    "startupMotion": "sunlight",
+    "versionId": "ver_a7ba213fafcc6bc0a8bf",
+    "packageSha256": "d4943d096d4ee1b97b49cdb3d0605410a86b4be568e612518f3886eb390cedce",
+    "narrowFocusX": 0.25
+  },
+  {
+    "id": "usr-49e16299682ecef4aa46.idea-engine",
+    "image": "background.png",
+    "startupMotion": "pop",
+    "versionId": "ver_f2b255d03e6ac7f91ada",
+    "packageSha256": "fcbdc5efebbf43db7cdbbe9ae213b71da6daa33ef59e36e1b8567a6a20cabdc0",
+    "narrowFocusX": 0.76,
+    "colors": {
+      "accent": "#177a76",
+      "highlight": "#1b7875"
+    }
+  },
+  {
+    "id": "forest",
+    "image": "background.jpg",
+    "startupMotion": "mist",
+    "versionId": "ver_cd231f43ee95dc6e72f2",
+    "packageSha256": "b360f3c133102f3fa0c3cf34b3f62a14a71c0c7e9a5e4ae891bee78bd563d99a"
+  },
+  {
+    "id": "starship-command-deck",
+    "image": "background.webp",
+    "startupMotion": "moonlight",
+    "versionId": "ver_50bbdac26bffa67b58c7",
+    "packageSha256": "e63568514cded7d10eea263b7cd89c271a3ab59eac5caad53b3302a107d30b40",
+    "narrowFocusX": 0.69
+  },
+  {
+    "id": "black-hole-accretion-disk",
+    "image": "background.png",
+    "startupMotion": "moonlight",
+    "versionId": "ver_149d4ee78dc90e5e46f4",
+    "packageSha256": "3f52bc2a530016506ce0108b8b87e03aac3b63d562eb0f5b5bed4d49775eaf8a",
+    "narrowFocusX": 0.61
+  },
+  {
+    "id": "water",
+    "image": "background.jpg",
+    "startupMotion": "pop",
+    "versionId": "ver_9ea28b6e50bf0306c28d",
+    "packageSha256": "5f928a96688312d1c9febf44f5eebf4ad67dec942140054557e45c7d2b777da7",
+    "narrowFocusX": 0.59
+  },
+  {
+    "id": "mikuu-full-background",
+    "image": "background.png",
+    "startupMotion": "pop",
+    "versionId": "ver_f0d0ad4b5e7fdcd18e21",
+    "packageSha256": "5f5cb183f89d2b7669245bd2178dc984b2dee47285deb3b7b37358f38342e101",
+    "narrowFocusX": 0.8
+  },
+  {
+    "id": "chiikawa",
+    "image": "background.jpg",
+    "startupMotion": "pop",
+    "versionId": "ver_4da4f26616297b23ac83",
+    "packageSha256": "9cc8bf04c441044afa868dc2204d3ee179a3898b3c7f9a21c5cf47e8fde42826",
+    "narrowFocusX": 0.71
+  },
+  {
+    "id": "hx24007-2026-08-012-0001",
+    "image": "background.jpg",
+    "startupMotion": "sunlight",
+    "versionId": "ver_ddd5aee0d79b85634fa8",
+    "packageSha256": "8523a356f263545990a1e182ec6ecd3408c719ececd8552c6a525b23d98b5dc8",
+    "narrowFocusX": 0.45,
+    "colors": {
+      "background": "#f3ece4",
+      "panel": "#f9f4ee",
+      "panelAlt": "#ebe3da",
+      "accent": "#83563f",
+      "accentAlt": "#96684d",
+      "secondary": "#728481",
+      "highlight": "#77503e",
+      "text": "#2d2c28",
+      "muted": "#645e56",
+      "line": "#cfc2b5"
+    },
+    "darkColors": {
+      "background": "#111413",
+      "panel": "rgba(24, 25, 23, .96)",
+      "panelAlt": "rgba(31, 30, 27, .98)",
+      "accent": "#ce9b79",
+      "accentAlt": "#d1a17e",
+      "secondary": "#819a99",
+      "highlight": "#dfb99b",
+      "text": "#f2efeb",
+      "muted": "#aaa29b",
+      "line": "rgba(209, 161, 126, .18)"
+    }
+  },
+  {
+    "id": "exec-99d0dec9-9cdb-4b9e-9314-047a62ba8694",
+    "image": "background.png",
+    "startupMotion": "tide",
+    "versionId": "ver_22684cd6fdb82622d74b",
+    "packageSha256": "d571241583637c3b739af8276ef429f724087645c600accc1bc4ba20eaff566d",
+    "narrowFocusX": 0.52,
+    "darkColors": {
+      "background": "#151b36",
+      "panel": "#20294a",
+      "panelAlt": "#2a3460",
+      "accent": "#a2b1ff",
+      "accentAlt": "#8796e4",
+      "secondary": "#8998c8",
+      "highlight": "#bdc7ff",
+      "text": "#edf1ff",
+      "muted": "#b8c2e4",
+      "line": "#464f7d"
+    }
+  },
+  {
+    "id": "guiming.cosmos.quiet-orbit",
+    "image": "background.jpg",
+    "startupMotion": "moonlight",
+    "versionId": "ver_3c4af55ec28d0401b7cb",
+    "packageSha256": "20d53d69862c799a139b0439f930d05dec1f52955e72f76ccc196371976e9e21",
+    "narrowFocusX": 0.07
+  },
+  {
+    "id": "cozy-bedroom-blue-hour",
+    "image": "background.png",
+    "startupMotion": "rain",
+    "versionId": "ver_0c303122f9f490a38bc2",
+    "packageSha256": "19d7280ab75b43233ed07b587c33e7d09edbc039e288144b6e4c79aa88e8a124",
+    "narrowFocusX": 0.78
+  },
+  {
+    "id": "usr-49e16299682ecef4aa46.cloud-ascent",
+    "image": "background.png",
+    "startupMotion": "mist",
+    "versionId": "ver_6daeb3394d0c5a537710",
+    "packageSha256": "27d59382b9afb5c18f60fc6cafd68d2b7ae9b9a4f4e219aa078f346f3c18c0a8",
+    "colors": {
+      "accent": "#28755b",
+      "highlight": "#306e55"
+    }
+  },
+  {
+    "id": "eris-sunset",
+    "image": "background.jpg",
+    "startupMotion": "sunlight",
+    "versionId": "ver_e933586548b76a9737c6",
+    "packageSha256": "2a4445842d3fa8388bb1ff1f9b5af878f1b3ec4565ff3ea3f078fddb15a58222",
+    "narrowFocusX": 0.92
+  },
+  {
+    "id": "silver-wolf-lv999",
+    "image": "background.webp",
+    "startupMotion": "moonlight",
+    "versionId": "ver_d3145d5da61fb4fc2589",
+    "packageSha256": "8b5f9e01eba29189dfb81494aff804ddd862f8de2aaf773adc39e5eae5d44147",
+    "narrowFocusX": 0.69
+  },
+  {
+    "id": "astral-tidev2",
+    "image": "background.jpg",
+    "startupMotion": "tide",
+    "versionId": "ver_15dc2713b31c98707c47",
+    "packageSha256": "f1a530b71d0683230cfee15dcd4d6fb250091b044df5749ddfaa9444d1a78462"
+  },
+  {
+    "id": "cat",
+    "image": "background.jpg",
+    "startupMotion": "pop",
+    "versionId": "ver_0b7e70a8abc8828b1379",
+    "packageSha256": "931471848957fac310bf4da70eedddb0215e168a4dc6921a636b48f13edd9f04"
+  },
+  {
+    "id": "wuzhenghua.redline-breakout",
+    "image": "background.jpg",
+    "startupMotion": "pop",
+    "versionId": "ver_522cdd5e5383796a7250",
+    "packageSha256": "ce180c18f1cee423b410c5ac23462e5f97324c29ecc1b4117f4295051c4296e6",
+    "narrowFocusX": 0.62,
+    "colors": {
+      "highlight": "#ed675c"
+    }
+  },
+  {
+    "id": "1789046840567",
+    "image": "background.jpg",
+    "startupMotion": "pop",
+    "versionId": "ver_a135a99dda1f33b2a55b",
+    "packageSha256": "8406c62f8acb80cc1eb78fededff1d457483f189f5d310f494a84943485e7db4",
+    "narrowFocusX": 0.46
+  },
+  {
+    "id": "00001",
+    "image": "background.jpg",
+    "startupMotion": "rain",
+    "versionId": "ver_ece2192e121145260fc3",
+    "packageSha256": "e8888b48fed8491ad405a1eb00c1e23efdd16747ed58d16a4cb01a6353954599",
+    "narrowFocusX": 0.53
+  },
+  {
+    "id": "red-banner-dawn",
+    "image": "background.png",
+    "startupMotion": "sunlight",
+    "versionId": "ver_a2fdd997c11bbbf3881f",
+    "packageSha256": "8aa818e32e6f786047c8fbf9d32db74e49fb626b20d16d0f07b82e6c831ba138"
+  },
+  {
+    "id": "gpt-dragon-girl",
+    "displayName": "GPT龙娘 · konaru",
+    "image": "background.png",
+    "startupMotion": "moonlight",
+    "versionId": "ver_1b6aa3ca2235607f6546",
+    "packageSha256": "9028d7db0359cb0b826f26cb778b4de2ef9c9fc77acd5bb2ee61752e216561b0",
+    "narrowFocusX": 0.8
+  },
+  {
+    "id": "simple-cat",
+    "image": "background.png",
+    "startupMotion": "mist",
+    "versionId": "ver_6c2add3afadde4df03df",
+    "packageSha256": "b4d516788876b6a8b0d62e9b2379219ecd3a2010a9ec7f129617bad3c6a5dba7"
+  },
+  {
+    "id": "insist-on",
+    "image": "background.png",
+    "startupMotion": "mist",
+    "versionId": "ver_28480ff810130dd469e9",
+    "packageSha256": "bfde00342bb3543e08f555775faa32e889486af5b82184531e7f1dfe04efacf1",
+    "narrowFocusX": 0.64
+  },
+  {
+    "id": "gptlongniang",
+    "displayName": "GPT龙娘 · Jinshuo Guo",
+    "image": "background.png",
+    "startupMotion": "pop",
+    "versionId": "ver_06a0c712e9cbc39268f6",
+    "packageSha256": "30c178cfe4e31338606c8944e049795ab2048a4db7f1316ca63291660a787708",
+    "narrowFocusX": 0.68
+  },
+  {
+    "id": "fateling",
+    "image": "background.jpg",
+    "startupMotion": "rain",
+    "versionId": "ver_f6ded67a790d71780e99",
+    "packageSha256": "8be1ebc5026afb13a0a3b1d528073fcceed16a562edeb1df48c838e23218492c",
+    "narrowFocusX": 0.42,
+    "colors": {
+      "background": "#11171b",
+      "panel": "#20292e",
+      "panelAlt": "#2b363c",
+      "line": "#52646f"
+    }
+  },
+  {
+    "id": "111.copy-592c96e6",
+    "displayName": "大肥鱼（8.1）· 自动明暗",
+    "image": "background.png",
+    "startupMotion": "tide",
+    "versionId": "ver_26de07e93c739e74dc9a",
+    "packageSha256": "d424f6e37ac9e636f741939165466ec72f33b8fe74f090455e19d977106b370b",
+    "colors": {
+      "muted": "#505c70"
+    },
+    "darkColors": {
+      "background": "#14233a",
+      "panel": "#1b3151",
+      "panelAlt": "#263e60",
+      "accent": "#a7ceff",
+      "accentAlt": "#80abed",
+      "secondary": "#829efd",
+      "highlight": "#badcff",
+      "text": "#edf5ff",
+      "muted": "#b8cbe7",
+      "line": "#445d83"
+    }
+  },
+  {
+    "id": "friends-wine",
+    "image": "background.png",
+    "startupMotion": "sunlight",
+    "versionId": "ver_f5be30da43ea8c4960ed",
+    "packageSha256": "2db26fe141b85469bd866b808b9849d679fee14c282cd075943df12ae71e6eb9",
+    "narrowFocusX": 0.86,
+    "colors": {
+      "background": "#edf5fb",
+      "panel": "#f3f9fc",
+      "panelAlt": "#dfeaf3",
+      "highlight": "#355b76"
+    }
+  },
+  {
+    "id": "lulubuddy-3",
+    "image": "background.jpg",
+    "startupMotion": "pop",
+    "versionId": "ver_2af4539592f6fca619f5",
+    "packageSha256": "b7b76abf2f84e976dd8c47e68c6675849db6466469e29eecf96d6f7bcf21dc7b",
+    "colors": {
+      "accent": "#a1651d",
+      "highlight": "#8b5519"
+    }
+  },
+  {
+    "id": "jimeng-2026-08-04-5645",
+    "image": "background.png",
+    "startupMotion": "sunlight",
+    "versionId": "ver_b5f0aa7eb3a1f4198a15",
+    "packageSha256": "9c43444ce0f2cca7db664467647ab7bf3e62f2942c64eb305a90c15d28650299",
+    "narrowFocusX": 0.43,
+    "colors": {
+      "background": "#f4ede7",
+      "panel": "#fcf6f0",
+      "panelAlt": "#ede0d7",
+      "accent": "#8f573d",
+      "accentAlt": "#a37256",
+      "secondary": "#768383",
+      "highlight": "#704d3a",
+      "text": "#322824",
+      "muted": "#66554d",
+      "line": "#d1c0b5"
+    },
+    "darkColors": {
+      "background": "#131313",
+      "panel": "#1d1d1d",
+      "panelAlt": "#2a2a2a",
+      "accent": "#bf8e6f",
+      "accentAlt": "#a78164",
+      "secondary": "#6c97a9",
+      "highlight": "#b39178",
+      "text": "#f0f0f0",
+      "muted": "#939393",
+      "line": "#3f3f3f"
+    }
+  },
+  {
+    "id": "annapurna-peak-v0.1.1",
+    "image": "background.jpg",
+    "startupMotion": "mist",
+    "versionId": "ver_79e70f8d618525254280",
+    "packageSha256": "67ec554fc2e09d5e42099771345da7e92c1817d476600d2229b299e3a25662f4",
+    "narrowFocusX": 0.62,
+    "colors": {
+      "background": "#e7eff0",
+      "panel": "#f1f7f7",
+      "panelAlt": "#dce8e9",
+      "accent": "#306a75",
+      "accentAlt": "#407f87",
+      "secondary": "#607e80",
+      "highlight": "#325e67",
+      "text": "#20363b",
+      "muted": "#50696d",
+      "line": "#bacdd0"
+    },
+    "darkColors": {
+      "background": "#121415",
+      "panel": "#262c2c",
+      "panelAlt": "#272c2d",
+      "accent": "#74acb6",
+      "accentAlt": "#5c8e98",
+      "secondary": "#4b7b84",
+      "highlight": "#719da5",
+      "text": "#eef1f1",
+      "muted": "#929495",
+      "line": "#3e4041"
+    }
+  },
+  {
+    "id": "wuzhenghua.orbital-tide",
+    "image": "background.png",
+    "startupMotion": "tide",
+    "versionId": "ver_ac220a1e8d34c1e6650d",
+    "packageSha256": "4b0abf753e3c0cfda0ef995a8176e6718b2515d4f0b32e4cb03f9296a7388c75"
+  },
+  {
+    "id": "snow-night-homeward",
+    "image": "background.jpg",
+    "startupMotion": "moonlight",
+    "versionId": "ver_9f7a53887d0873ff1401",
+    "packageSha256": "c99ff4e7f3fb9665bd22d3adc236fc4770da8124c31dd6fba311d679d40667ce",
+    "colors": {
+      "background": "#050c1c",
+      "panel": "#0c192e",
+      "panelAlt": "#223a56",
+      "accent": "#e2a667",
+      "line": "#39516f"
+    }
   }
 ]

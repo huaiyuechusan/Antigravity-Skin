@@ -25,7 +25,7 @@
 
 Antigravity Skin 在 Antigravity 左侧新增「主题」入口。点选预览卡片即可更换壁纸和配色，改动覆盖顶栏、侧栏、输入框和对话区。下次启动时会继续使用上次选中的主题，也可以随时切回 **Antigravity 默认**。
 
-- **17 套主题**加上默认外观，共 18 张可切换的预览卡片。新版新增 DreamSkin 下载热榜第 8 至 17 名的主题，蓝色大肥鱼的蓝色界面跟随应用的浅色和深色模式。
+- **62 套主题**加上默认外观，共 63 张可切换的预览卡片。
 - **Wallpaper Engine 导入**可扫描 Steam 游戏库，将已下载的图片、视频和网页壁纸加入「我的壁纸」。
 - **启动动效**跟随所选主题。通过 **Antigravity (Skin)** 启动时会看到相应的壁纸、动效和启动进度。Windows 关闭动画效果时，启动画面静态显示。
 - **启动入口**由安装器添加到 Windows 开始菜单，并沿用 Agy Powertools 已保存的独立代理设置。
@@ -110,7 +110,7 @@ Antigravity Skin 在 Antigravity 左侧新增「主题」入口。点选预览�
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-windows.ps1
 ```
 
-构建会使用固定版本的 Node.js 24.11.1、TypeScript 5.9.3 和 Windows .NET Framework 编译器，校验主题包后生成预览，执行类型检查并打包。构建环境在 `.build-env` 下。独立安装器 `Antigravity-Skin-Setup-<版本>-win-x64.exe` 和完整 ZIP 包输出到 `dist`。
+构建会使用 Node.js 24.11.1、TypeScript 5.9.3 和 Windows .NET Framework 编译器，校验主题包后生成预览，执行类型检查并打包。libwebp 1.6.0 在构建时把 WebP 原图解码成原尺寸 PNG，以便 Windows 启动画面读取。构建环境在 `.build-env` 下。独立安装器 `Antigravity-Skin-Setup-<版本>-win-x64.exe`、完整 ZIP 包和带版本号的解包目录均输出到 `dist`。
 
 </details>
 
@@ -149,6 +149,61 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-windows.
 | [Claude EVA 暖奶油](https://dreamskin.cc/themes/ver_f836b53d9df32ab8ecf7) | TunaTung | MIT |
 
 新增十套按 2026 年 11 月 30 日的社区下载热榜顺序列出。「动态皮肤V：stickerbomb」使用原包的静态壁纸，启动时显示轨道光效。
+
+<details>
+<summary>查看本批 45 套主题的下载排名和来源</summary>
+
+下表沿用 2026 年 12 月 1 日下载热榜的原排名。「大肥鱼（8.1）· 自动明暗」沿用同名主题的原图，使用独立的明暗配色和壁纸焦点。[DreamSkin 下载热榜](https://dreamskin.cc/gallery?community=popular)
+
+| 排名 | 主题 | 作者 | 下载量 | 原包许可标注 |
+| ---: | --- | --- | ---: | --- |
+| 18 | [lock](https://dreamskin.cc/themes/ver_c5a11af2d6130e4d9d6f) | jiangyueming2007 | 2548 | `aaalockazk` |
+| 19 | [Faker_s16](https://dreamskin.cc/themes/ver_291b41b23abe9bb5ac00) | Junwei Liu | 2497 | MIT |
+| 20 | [悟空（WUKONG）](https://dreamskin.cc/themes/ver_ab667004dad5bfec326d) | JamesOpsLab | 2465 | MIT |
+| 21 | [银河 Milky Way](https://dreamskin.cc/themes/ver_5f02aacdf1fc16b53c90) | F4 | 2361 | MIT |
+| 22 | [见夕阳](https://dreamskin.cc/themes/ver_39e9254e451200ea80b0) | Joker Pan | 2176 | MIT |
+| 23 | [白龙 · 柔光](https://dreamskin.cc/themes/ver_49a8f7b391d65845a937) | DaiNaAuToMan | 2164 | CC BY-NC 4.0 |
+| 24 | [firefly](https://dreamskin.cc/themes/ver_db0516661b1ac5bc1590) | 1xifengdeyouxi | 2138 | MIT |
+| 25 | [人民的AI](https://dreamskin.cc/themes/ver_4305ebe83d144535d1ce) | Zed | 2132 | CC BY 4.0 |
+| 26 | [保险柜 办公室 卡通 DreamSkin 2560x1440](https://dreamskin.cc/themes/ver_865603ec56d81578e47a) | 陆健辉 | 2045 | CC BY 4.0 |
+| 27 | [克里斯提娜](https://dreamskin.cc/themes/ver_8c13aa1baf41467bfb28) | Zhang Tao | 2016 | `mit` |
+| 28 | [gpt-luna-dragongirl](https://dreamskin.cc/themes/ver_81843bb0ee48d7ed2867) | lrs i | 1894 | CC BY 4.0 |
+| 29 | [工藤 · 毛利兰](https://dreamskin.cc/themes/ver_c4385da9d58267d01b7b) | Cribug | 1884 | MIT |
+| 30 | [上杉绘梨衣（v2优化版）](https://dreamskin.cc/themes/ver_a7ba213fafcc6bc0a8bf) | kevin carney | 1852 | MIT |
+| 31 | [灵感小宇宙](https://dreamskin.cc/themes/ver_f2b255d03e6ac7f91ada) | axdlee | 1776 | CC BY 4.0 |
+| 33 | [安静氛围 森林](https://dreamskin.cc/themes/ver_cd231f43ee95dc6e72f2) | YILI LIU | 1747 | MIT |
+| 34 | [星舰指挥台：夜航离港](https://dreamskin.cc/themes/ver_50bbdac26bffa67b58c7) | yiran | 1725 | All Rights Reserved |
+| 35 | [深空·引力之环](https://dreamskin.cc/themes/ver_149d4ee78dc90e5e46f4) | ben wang | 1723 | All Rights Reserved |
+| 36 | [水豚噜噜](https://dreamskin.cc/themes/ver_9ea28b6e50bf0306c28d) | 汉堡儿先生 | 1715 | MIT |
+| 38 | [mikuu full background](https://dreamskin.cc/themes/ver_f0d0ad4b5e7fdcd18e21) | 阿亚 | 1664 | `MIT0d000721` |
+| 39 | [chiikawa冬天三小只](https://dreamskin.cc/themes/ver_4da4f26616297b23ac83) | 大不列颠干饭王 | 1657 | MIT |
+| 40 | [栗棕日光-专注版](https://dreamskin.cc/themes/ver_ddd5aee0d79b85634fa8) | 沈不清 | 1625 | CC BY 4.0 |
+| 41 | [普鲸](https://dreamskin.cc/themes/ver_22684cd6fdb82622d74b) | ACCA | 1623 | `LicenseRef-All-Rights-Reserved` |
+| 42 | [寂静星轨](https://dreamskin.cc/themes/ver_3c4af55ec28d0401b7cb) | GuiMing555 | 1591 | GuiMing Personal Use License 1.0 |
+| 44 | [暖夜·窗边微光](https://dreamskin.cc/themes/ver_0c303122f9f490a38bc2) | ben wang | 1524 | All Rights Reserved |
+| 45 | [云上仙途](https://dreamskin.cc/themes/ver_6daeb3394d0c5a537710) | axdlee | 1462 | CC BY 4.0 |
+| 46 | [艾莉丝夕照v2.0](https://dreamskin.cc/themes/ver_e933586548b76a9737c6) | Issac-qjxz | 1431 | `none` |
+| 47 | [银狼 LV.999 // NEON HACKER](https://dreamskin.cc/themes/ver_d3145d5da61fb4fc2589) | xiayuze _35 | 1415 | MIT |
+| 48 | [星潮（v2优化版）](https://dreamskin.cc/themes/ver_15dc2713b31c98707c47) | kevin carney | 1409 | MIT |
+| 49 | [cat](https://dreamskin.cc/themes/ver_0b7e70a8abc8828b1379) | yang | 1407 | MIT |
+| 50 | [SPIDER-MAN](https://dreamskin.cc/themes/ver_522cdd5e5383796a7250) | Jie Chu | 1355 | Proprietary |
+| 51 | [初音未来Bonly生日应援](https://dreamskin.cc/themes/ver_a135a99dda1f33b2a55b) | Jeremy-01 | 1320 | All Rights Reserved |
+| 52 | [蓝调氛围感](https://dreamskin.cc/themes/ver_ece2192e121145260fc3) | dongmingjie | 1291 | MIT |
+| 53 | [赤旗·逐光](https://dreamskin.cc/themes/ver_a2fdd997c11bbbf3881f) | ben wang | 1256 | All Rights Reserved |
+| 54 | [GPT龙娘 · konaru](https://dreamskin.cc/themes/ver_1b6aa3ca2235607f6546) | konaru | 1234 | Personal use only |
+| 55 | [藏在叶影中的黑猫-Sim.](https://dreamskin.cc/themes/ver_6c2add3afadde4df03df) | Christina | 1212 | MIT |
+| 56 | [坚持](https://dreamskin.cc/themes/ver_28480ff810130dd469e9) | 汐夏 | 1210 | MIT |
+| 57 | [GPT龙娘 · Jinshuo Guo](https://dreamskin.cc/themes/ver_06a0c712e9cbc39268f6) | Jinshuo Guo | 1205 | MIT |
+| 58 | [Fate_Ling](https://dreamskin.cc/themes/ver_f6ded67a790d71780e99) | lizi Citrus | 1192 | MIT |
+| 60 | [大肥鱼（8.1）· 自动明暗](https://dreamskin.cc/themes/ver_26de07e93c739e74dc9a) | ROC LUO | 1183 | MIT |
+| 61 | [哦耶耶~桃花谢了有玫瑰~](https://dreamskin.cc/themes/ver_f5be30da43ea8c4960ed) | JohnnyLin6338 | 1182 | MIT |
+| 62 | [噜噜乐园](https://dreamskin.cc/themes/ver_2af4539592f6fca619f5) | 噜噜宝宝 | 1182 | `LL-YY` |
+| 63 | [蓬松栗棕色长卷发小美女](https://dreamskin.cc/themes/ver_b5f0aa7eb3a1f4198a15) | 沈不清 | 1169 | CC BY 4.0 |
+| 64 | [月色安纳普尔纳](https://dreamskin.cc/themes/ver_79e70f8d618525254280) | zZze | 1119 | `zeBy` |
+| 65 | [星汐回环](https://dreamskin.cc/themes/ver_ac220a1e8d34c1e6650d) | Jie Chu | 1113 | Proprietary |
+| 67 | [雪夜·归途](https://dreamskin.cc/themes/ver_9f7a53887d0873ff1401) | 愚人 | 1053 | `Custom` |
+
+</details>
 
 ## 贡献者
 

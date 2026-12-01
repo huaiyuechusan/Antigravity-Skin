@@ -82,6 +82,11 @@ body.theme-standalone [role="navigation"][aria-label="Sidebar"] {
   border-radius: 0 14px 14px 0;
 }
 
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
+  [role="navigation"][aria-label="Sidebar"] {
+  background-color: rgb(from var(--whale-shell-surface) r g b / 43%);
+}
+
 body.theme-standalone [data-testid="conversation-view"]:has([data-testid="user-input-step"], [data-testid="agent-response"])
   :is([data-testid="agent-response"], [data-testid="user-input-step"]) {
   background-color: rgb(249 251 255 / .92);

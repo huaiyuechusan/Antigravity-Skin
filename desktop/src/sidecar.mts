@@ -59,7 +59,6 @@ export async function runSession(
   const session = new ThemeSession(connection, [defaultTheme, ...choices], pickerCss, (request) => {
     if (requests.length < 8) requests.push(request);
   });
-  const loaded = new Map<string, ActiveTheme>();
   const media = new WallpaperMediaServer();
   let previews = new Map<string, MediaGrant>();
   let candidates = new Map<string, Wallpaper>();
@@ -74,11 +73,7 @@ export async function runSession(
     if (id === defaultTheme.id) return;
     const entry = catalog.get(id);
     if (!entry) throw new Error('该主题已不在列表中。');
-    const cached = loaded.get(id);
-    if (cached) return cached;
-    const theme = await loadTheme(entry);
-    loaded.set(id, theme);
-    return theme;
+    return loadTheme(entry);
   }
 
   async function personal(record: ImportedWallpaper, grant?: MediaGrant): Promise<ActiveTheme> {
