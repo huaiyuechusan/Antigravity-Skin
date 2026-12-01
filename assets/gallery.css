@@ -272,7 +272,8 @@ body.theme-standalone [data-testid="conversation-view"] [data-testid="agent-resp
     inset 0 1px 0 color-mix(in srgb, #ffffff 14%, transparent) !important;
 }
 
-/* 只有出现真正可见的正文/文件变更卡/Artifact 卡片时，才补上上下 12px 呼吸内边距与外投影 */
+/* 只有出现真正可见的正文/文件变更卡/Artifact 卡片时，才补上上下 12px 呼吸内边距与外投影
+   不启用 content-visibility: auto，避免其隐式 contain: paint 裁切宽表格或悬浮控件 */
 body.theme-standalone [data-testid="conversation-view"] [data-testid="agent-response"]:has(
   [data-testid="planner-response-text"],
   [data-testid="trajectory-file-changes"],
@@ -284,8 +285,34 @@ body.theme-standalone [data-testid="conversation-view"] [data-testid="agent-resp
     inset 0 0 0 1px color-mix(in srgb, var(--skin-shell-border) 55%, transparent),
     inset 0 1px 0 color-mix(in srgb, #ffffff 14%, transparent),
     0 14px 32px -14px rgb(0 0 0 / .34) !important;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 160px;
+}
+
+/* Markdown 表格收拢在毛玻璃卡片内：覆盖任意层级表格包装（含带 data-testid 的外扩层），跳过正文容器 */
+body.theme-standalone [data-testid="conversation-view"] [data-testid="agent-response"]
+  :is(div, figure, section):has(table):not([data-testid="planner-response-text"]):not(:has([data-testid="planner-response-text"])):not(:has(> p, > ul, > ol, > h1, > h2, > h3, > h4, > h5, > h6, > pre, > blockquote, > hr, > div > p, > div > ul, > div > ol, > div > h1, > div > h2, > div > h3, > div > pre)) {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  margin-inline: 0 !important;
+  left: auto !important;
+  right: auto !important;
+  inset-inline: auto !important;
+  transform: none !important;
+  justify-content: flex-start !important;
+}
+
+body.theme-standalone [data-testid="conversation-view"] [data-testid="agent-response"]
+  :is(div, figure, section):has(> table) {
+  overflow-x: auto !important;
+}
+
+body.theme-standalone [data-testid="conversation-view"] [data-testid="agent-response"] table {
+  width: 100% !important;
+  min-width: 0 !important;
+  margin-inline: 0 !important;
 }
 
 /* 侧栏长列表视口裁剪优化 */
