@@ -52,5 +52,114 @@
     "startupMotion": "sunlight",
     "versionId": "ver_2da9f883d79a7bb3864b",
     "packageSha256": "1f23f1457ade893cf1ff1b9a8829c2796a6eec9b6680151dc8eeed99b34f6007"
+  },
+  {
+    "id": "cats-playing",
+    "image": "background.jpg",
+    "startupMotion": "pop",
+    "versionId": "ver_325d9b2af856e15ec1a8",
+    "packageSha256": "2161ea90ea23f05538098630bf1d2edf6bc1cebefbea074918abdc4927c0d854"
+  },
+  {
+    "id": "juzizhoutou",
+    "image": "background.png",
+    "startupMotion": "sunlight",
+    "versionId": "ver_abe2aef35e3c98fe162f",
+    "packageSha256": "044f9863cb947ea97461d490853906f0cf1175d0a3169a6f2845c4ceb05c3ab8",
+    "narrowFocusX": 0.68
+  },
+  {
+    "id": "ds-whale",
+    "image": "background.png",
+    "startupMotion": "tide",
+    "versionId": "ver_5ea4b77d0f8e3b4b6b2c",
+    "packageSha256": "649202beb0395660a0bfb8892fe357be31dc94d17a27cb36887ce1e137838b51",
+    "narrowFocusX": 0.88,
+    "colors": {
+      "accent": "#1076b6",
+      "highlight": "#2d688b"
+    },
+    "darkColors": {
+      "background": "#10212d",
+      "panel": "#142e41",
+      "panelAlt": "#1b3a4e",
+      "accent": "#72caff",
+      "accentAlt": "#80bfe3",
+      "highlight": "#91d3f4",
+      "text": "#e5f5ff",
+      "muted": "#9ebacb",
+      "line": "#395b71"
+    }
+  },
+  {
+    "id": "violet-evergarden",
+    "image": "background.jpg",
+    "startupMotion": "pop",
+    "versionId": "ver_62e2656cf8ca7b275b2f",
+    "packageSha256": "9afff81b78f7e97c14c6561f94f127e5c449f461dd38d483cb4bda5eec6210e0",
+    "narrowFocusX": 0.55,
+    "colors": {
+      "highlight": "#a6d1f1",
+      "muted": "#d5d3e0"
+    }
+  },
+  {
+    "id": "v-stickerbomb",
+    "image": "background.png",
+    "startupMotion": "moonlight",
+    "versionId": "ver_5f90f9235d670b290089",
+    "packageSha256": "cf0f8b4afb6cf6a6add141be00840dc47978ba18e13ed042fad50ad60dd26c45",
+    "narrowFocusX": 0.68
+  },
+  {
+    "id": "111",
+    "image": "background.png",
+    "startupMotion": "tide",
+    "versionId": "ver_987007f920c6ef06b842",
+    "packageSha256": "4b3bbf3e287bcf189dcd6e53ff70d8f678676b0d170c51f7199edc3811108bc2"
+  },
+  {
+    "id": "guiming.ink.moonlit-pine",
+    "image": "background.jpg",
+    "startupMotion": "mist",
+    "versionId": "ver_8af62d14f5a0bc7639b8",
+    "packageSha256": "db15d3c2d670b51cd7445c54d6d48b504be29b80d46d2f4b0f180022f0866838"
+  },
+  {
+    "id": "123",
+    "image": "background.jpg",
+    "startupMotion": "mist",
+    "versionId": "ver_eca7a0856e4cf7f05f3e",
+    "packageSha256": "6dcf81f166c6071dc7eec168efc9d49c079d588c1c127f336de91224295b5191",
+    "appearance": "light",
+    "narrowFocusX": 0.96,
+    "colors": {
+      "muted": "#6f6660",
+      "line": "#d9cfc6"
+    }
+  },
+  {
+    "id": "rei-blue-pencil",
+    "image": "background.png",
+    "startupMotion": "mist",
+    "versionId": "ver_e8476d142f2671539327",
+    "packageSha256": "9c09e01639f99551cb52e0886732a7e8ed3772311e96eb38bf654fe757c2ef29",
+    "narrowFocusX": 0.79,
+    "colors": {
+      "accent": "#447ba5",
+      "highlight": "#3c6d90"
+    }
+  },
+  {
+    "id": "claude-eva-warm",
+    "image": "background.png",
+    "startupMotion": "sunlight",
+    "versionId": "ver_f836b53d9df32ab8ecf7",
+    "packageSha256": "8fc427b28e2dd696b3cf35640fa05fc0c1ab7008bfb343f6c6aa6ebab1cd1696",
+    "narrowFocusX": 0.82,
+    "colors": {
+      "accent": "#b65e42",
+      "highlight": "#8f4d37"
+    }
   }
 ]

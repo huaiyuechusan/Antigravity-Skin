@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { customProfile } from './antigravity.mjs';
 import { themeIdPattern } from './theme-assets.mjs';
 
@@ -11,6 +11,7 @@ const profileKey = customProfile
   : '';
 const data = join(homedir(), '.gemini', 'antigravity', 'plugin_data', pluginId);
 const file = join(data, `theme-selection${profileKey}.json`);
+export const wallpaperData = join(data, `wallpapers${profileKey}`);
 
 export async function readSelection(source: string | URL = file): Promise<string | undefined> {
   try {
@@ -21,13 +22,18 @@ export async function readSelection(source: string | URL = file): Promise<string
   }
 }
 
-export async function saveSelection(id: string): Promise<void> {
-  await mkdir(data, { recursive: true });
-  const temporary = join(data, `.theme-selection-${randomUUID()}.tmp`);
+export async function writePreference(path: string, content: Buffer | string): Promise<void> {
+  const directory = dirname(path);
+  await mkdir(directory, { recursive: true });
+  const temporary = join(directory, `.antigravity-skin-${randomUUID()}.tmp`);
   try {
-    await writeFile(temporary, `${JSON.stringify(id)}\n`, { flag: 'wx' });
-    await rename(temporary, file);
+    await writeFile(temporary, content, { flag: 'wx' });
+    await rename(temporary, path);
   } finally {
     await unlink(temporary).catch(() => undefined);
   }
+}
+
+export async function saveSelection(id: string): Promise<void> {
+  await writePreference(file, `${JSON.stringify(id)}\n`);
 }

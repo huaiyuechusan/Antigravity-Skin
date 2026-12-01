@@ -15,6 +15,7 @@
   <a href="#项目介绍">项目介绍</a> ·
   <a href="#效果截图">效果截图</a> ·
   <a href="#安装与卸载">安装与卸载</a> ·
+  <a href="#导入壁纸">导入壁纸</a> ·
   <a href="#社区支持">社区支持</a> ·
   <a href="#致谢">致谢</a> ·
   <a href="#star-history">Star History</a>
@@ -24,13 +25,14 @@
 
 Antigravity Skin 在 Antigravity 左侧新增「主题」入口。点选预览卡片即可更换壁纸和配色，改动覆盖顶栏、侧栏、输入框和对话区。下次启动时会继续使用上次选中的主题，也可以随时切回 **Antigravity 默认**。
 
-- **七套主题**涵盖晨雾山水、露西、休闲室内居家、蕾塞2、蜡笔小新、DeepSeek-鲸鱼娘和草地天空，连同默认外观共八张卡片。蕾塞2采用深色界面，DeepSeek-鲸鱼娘采用浅冰蓝顶栏和侧栏。
+- **17 套主题**加上默认外观，共 18 张可切换的预览卡片。新版新增 DreamSkin 下载热榜第 8 至 17 名的主题，蓝色大肥鱼的蓝色界面跟随应用的浅色和深色模式。
+- **Wallpaper Engine 导入**可扫描 Steam 游戏库，将已下载的图片、视频和网页壁纸加入「我的壁纸」。
 - **启动动效**跟随所选主题。通过 **Antigravity (Skin)** 启动时会看到相应的壁纸、动效和启动进度。Windows 关闭动画效果时，启动画面静态显示。
 - **启动入口**由安装器添加到 Windows 开始菜单，并沿用 Agy Powertools 已保存的独立代理设置。
 
 ### 效果截图
 
-![Antigravity 主题选择面板，显示七套主题和默认外观](docs/images/theme-picker.png)
+![Antigravity 主题选择面板](docs/images/theme-picker.png)
 
 主题选择面板中的预览卡片可以直接点击切换。
 
@@ -83,6 +85,22 @@ Antigravity Skin 在 Antigravity 左侧新增「主题」入口。点选预览�
 
 更新或卸载时，先从应用菜单退出 Antigravity，然后打开安装器，点击 **安装 / 更新** 或 **卸载**。如果 Antigravity 安装在自定义目录，可以将环境变量 `ANTIGRAVITY_EXE` 设为 `Antigravity.exe` 的完整路径。
 
+### 导入壁纸
+
+1. 在 Steam 创意工坊订阅 Wallpaper Engine 壁纸，等 Steam 下载完成。
+2. 在 Antigravity 左侧打开 **主题 → 导入壁纸**，点 **扫描 Wallpaper Engine**。扫描会查找 Steam 各游戏库的已下载项目。
+3. 选中一张壁纸，点 **导入并应用**。之后可在主题面板的 **我的壁纸** 中切换，上次选择会在启动时恢复。
+
+也可以粘贴已下载的创意工坊链接、作品 ID、Wallpaper Engine 项目目录、本地文件路径或 HTTPS 地址，再点 **预览地址**。没有文件后缀的直链可以在地址框旁选择类型。
+
+| 类型 | 支持的素材 |
+| --- | --- |
+| 图片 | PNG、JPEG、WebP、GIF、BMP |
+| 视频 | MP4、WebM，静音循环播放 |
+| 网页 | 本地 HTML 项目、允许嵌入的 HTTPS 页面 |
+
+扫描会跳过 `.pkg` 场景和可执行应用。导入记录和可用封面保存在当前用户的本地插件数据中。壁纸仍从原位置读取，移动文件或取消订阅后，可从新位置重新导入。
+
 <details>
 <summary>从源码构建</summary>
 
@@ -119,6 +137,18 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-windows.
 | [蜡笔小新](https://dreamskin.cc/themes/ver_b6ae71f259fadefc149a) | clownR | MIT |
 | [DeepSeek-鲸鱼娘](https://dreamskin.cc/themes/ver_cb557ececaa5de3f3dbe) | powerdo996 | MIT |
 | [草地天空](https://dreamskin.cc/themes/ver_2da9f883d79a7bb3864b) | FerdinandHu | CC BY 4.0 |
+| [cats-playing](https://dreamskin.cc/themes/ver_325d9b2af856e15ec1a8) | 夜路死苦 | CCBY4.0 |
+| [橘子洲头-毛主席](https://dreamskin.cc/themes/ver_abe2aef35e3c98fe162f) | Lyn-in | MIT |
+| [蓝色大肥鱼](https://dreamskin.cc/themes/ver_5ea4b77d0f8e3b4b6b2c) | MorKagami | CC BY-NC 4.0 |
+| [Cyber · 紫罗兰永恒花园 · Violet Evergarden](https://dreamskin.cc/themes/ver_62e2656cf8ca7b275b2f) | Cribug | MIT |
+| [动态皮肤V：stickerbomb](https://dreamskin.cc/themes/ver_5f90f9235d670b290089) | 胡子老爹 | `1` |
+| [大肥鱼（8.1）](https://dreamskin.cc/themes/ver_987007f920c6ef06b842) | fanpaisk | MIT |
+| [月下松岚](https://dreamskin.cc/themes/ver_8af62d14f5a0bc7639b8) | GuiMing | GuiMing Personal Use License 1.0 |
+| [11](https://dreamskin.cc/themes/ver_eca7a0856e4cf7f05f3e) | 揽月 | `ME` |
+| [Rei 蓝铅素描](https://dreamskin.cc/themes/ver_e8476d142f2671539327) | shu yu jie | Personal Use |
+| [Claude EVA 暖奶油](https://dreamskin.cc/themes/ver_f836b53d9df32ab8ecf7) | TunaTung | MIT |
+
+新增十套按 2026 年 11 月 30 日的社区下载热榜顺序列出。「动态皮肤V：stickerbomb」使用原包的静态壁纸，启动时显示轨道光效。
 
 ## 贡献者
 

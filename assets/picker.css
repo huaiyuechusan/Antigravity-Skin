@@ -13,6 +13,10 @@ button {
   cursor: pointer;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .trigger {
   display: flex;
   width: 100%;
@@ -82,6 +86,45 @@ h2 {
   font-weight: 600;
 }
 
+h3 {
+  margin: 2px 16px 0;
+  font-size: 14px;
+}
+
+.actions, .result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.action {
+  min-height: 32px;
+  padding: 5px 11px;
+  border: 1px solid var(--card-border, color-mix(in srgb, currentColor 20%, transparent));
+  border-radius: 7px;
+  color: inherit;
+  font-size: 13px;
+}
+
+.action:hover:not(:disabled) {
+  background: var(--sidebar-secondary, color-mix(in srgb, currentColor 10%, transparent));
+}
+
+.action.primary-action {
+  background: var(--primary, Highlight);
+  color: var(--primary-foreground, HighlightText);
+}
+
+.action.primary-action:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
 .close {
   display: grid;
   width: 30px;
@@ -111,7 +154,7 @@ h2 {
   }
 }
 
-.grid[aria-busy="true"] .card {
+[aria-busy="true"] .card {
   cursor: progress;
 }
 
@@ -123,6 +166,7 @@ h2 {
   border-radius: 10px;
   background: var(--sidebar, Canvas);
   cursor: pointer;
+  scroll-margin-block: 62px 12px;
 }
 
 .card:hover, .card:has(:checked) {
@@ -133,7 +177,7 @@ h2 {
   box-shadow: 0 0 0 1px var(--primary, Highlight);
 }
 
-button:focus-visible, .card:has(:focus-visible) {
+button:focus-visible, .card:has(:focus-visible), .importer :is(input:not([type="radio"]), select):focus-visible {
   outline: 2px solid var(--primary, Highlight);
   outline-offset: 2px;
 }
@@ -145,7 +189,7 @@ button:focus-visible, .card:has(:focus-visible) {
   background: var(--sidebar-secondary, color-mix(in srgb, currentColor 10%, transparent));
 }
 
-.preview img {
+.preview :is(img, video) {
   display: block;
   width: 100%;
   height: 100%;
@@ -170,6 +214,13 @@ button:focus-visible, .card:has(:focus-visible) {
   overflow-wrap: anywhere;
 }
 
+.card-footer small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted-foreground, CanvasText);
+  font-size: 11px;
+}
+
 .swatch {
   width: 10px;
   height: 10px;
@@ -177,7 +228,7 @@ button:focus-visible, .card:has(:focus-visible) {
   background: var(--swatch, linear-gradient(135deg, #565d66 50%, #dce0e5 51%));
 }
 
-input {
+input[type="radio"] {
   appearance: none;
   box-sizing: border-box;
   width: 14px;
@@ -188,16 +239,73 @@ input {
   cursor: inherit;
 }
 
-input:checked {
+input[type="radio"]:checked {
   border-color: var(--primary, Highlight);
   background: radial-gradient(circle, var(--primary, Highlight) 46%, transparent 49%);
 }
 
-p {
-  margin: 0 16px 14px;
+.status {
+  margin: 10px 16px 0;
   font-size: 13px;
 }
 
-p:empty {
+.status:empty {
   display: none;
+}
+
+.importer {
+  padding: 14px 16px 16px;
+  font-size: 13px;
+}
+
+.importer form, .discovery {
+  display: grid;
+  gap: 10px;
+}
+
+.address-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.importer :is(input:not([type="radio"]), select) {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 34px;
+  padding: 5px 9px;
+  border: 1px solid var(--card-border, color-mix(in srgb, currentColor 20%, transparent));
+  border-radius: 7px;
+  background: var(--sidebar, Canvas);
+  color: inherit;
+  font: inherit;
+}
+
+.discovery {
+  margin-top: 15px;
+  padding-top: 12px;
+  border-top: 1px solid var(--card-border, color-mix(in srgb, currentColor 14%, transparent));
+}
+
+.scan-summary {
+  margin: 0;
+  color: var(--muted-foreground, CanvasText);
+}
+
+.candidate-grid {
+  padding: 0;
+}
+
+.result-actions {
+  justify-content: flex-end;
+}
+
+.result-actions > .actions {
+  margin-inline-end: auto;
+}
+
+@media (max-width: 440px) {
+  .address-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

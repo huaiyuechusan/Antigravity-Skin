@@ -1,5 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import type { WallpaperKind } from './wallpaper-library.mjs';
+import type { WallpaperMedia } from './wallpaper-media.mjs';
 
 const palette = {
   background: 'background',
@@ -25,6 +27,8 @@ interface ThemeEntry {
   image: ThemeImage;
   narrowFocusX?: number;
   appearance?: Appearance;
+  colors?: Partial<Palette>;
+  darkColors?: Partial<Palette>;
   startupMotion?: string;
 }
 
@@ -35,6 +39,7 @@ export interface ThemeOption {
   preview?: string;
   focusX?: number;
   focusY?: number;
+  kind?: WallpaperKind;
 }
 
 interface ThemeDefinition extends ThemeOption {
@@ -42,6 +47,7 @@ interface ThemeDefinition extends ThemeOption {
   image: ThemeImage;
   appearance: Appearance;
   colors: Palette;
+  darkColors?: Palette;
   focusX: number;
   focusY: number;
   narrowFocusX: number;
@@ -51,11 +57,12 @@ interface ThemeDefinition extends ThemeOption {
 export interface ActiveTheme {
   id: string;
   stylesheet: string;
-  artwork: {
+  artwork?: {
     mediaType: 'image/jpeg' | 'image/png';
     data: string;
     variable: '--whale-wallpaper' | '--skin-wallpaper';
   };
+  media?: WallpaperMedia;
 }
 
 export const defaultTheme: ThemeOption = { id: 'default', name: 'Antigravity 默认' };
@@ -65,11 +72,34 @@ export const themeIdPattern = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const assets = new URL('../assets/', import.meta.url);
 const rgbaColor = /^rgba\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(?:0(?:\.\d+)?|1(?:\.0+)?)\s*\)$/;
 const startupMotions = new Set(['mist', 'moonlight', 'sunlight', 'rain', 'pop', 'tide']);
+type ThemeLook = Pick<ThemeDefinition, 'appearance' | 'colors' | 'darkColors' | 'focusX' | 'focusY' | 'narrowFocusX'>;
+const neutralLook: ThemeLook = {
+  appearance: 'auto',
+  focusX: 0.5,
+  focusY: 0.5,
+  narrowFocusX: 0.5,
+  colors: {
+    background: '#edf0f5', panel: '#f5f7fa', panelAlt: '#e6ebf2', accent: '#385ca4', accentAlt: '#4569b0',
+    secondary: '#677c9d', highlight: '#375995', text: '#202938', muted: '#4f5d73', line: '#b5c0d0',
+  },
+  darkColors: {
+    background: '#191e28', panel: '#212935', panelAlt: '#293343', accent: '#a7c4ff', accentAlt: '#87abef',
+    secondary: '#8c9fbd', highlight: '#b5ceff', text: '#eff4ff', muted: '#b6c5da', line: '#4d5e76',
+  },
+};
 
 function validColor(value: unknown): value is string {
   if (typeof value !== 'string') return false;
   if (/^#[\da-f]{6}(?:[\da-f]{2})?$/i.test(value)) return true;
   return rgbaColor.exec(value)?.slice(1).every((channel) => Number(channel) <= 255) === true;
+}
+
+function readColors(source: Record<string, unknown>, name: string): Palette {
+  return Object.fromEntries(Object.keys(palette).map((key) => {
+    const color = source[key];
+    if (!validColor(color)) throw new Error(`主题 ${name} 的配色无效。`);
+    return [key, color];
+  })) as Palette;
 }
 
 function validAppearance(appearance: unknown): appearance is Appearance {
@@ -86,10 +116,12 @@ function rgb(color: string): string {
     : color.slice(0, 7);
 }
 
-export function startupAppearance(theme?: ThemeDefinition) {
+export function startupAppearance(theme?: ThemeDefinition, cover?: string | null) {
   return {
     Motion: theme?.startupMotion ?? 'glow',
-    Wallpaper: theme ? fileURLToPath(new URL(theme.image, theme.directory)) : undefined,
+    Wallpaper: cover === undefined
+      ? (theme ? fileURLToPath(new URL(theme.image, theme.directory)) : undefined)
+      : cover ?? undefined,
     Accent: theme ? rgb(theme.colors.accent) : '#a8c6ff',
     Secondary: theme ? rgb(theme.colors.secondary) : '#b19ae3',
     FocusX: theme?.focusX ?? 0.5,
@@ -126,15 +158,12 @@ export async function loadCatalog(): Promise<Map<string, ThemeDefinition>> {
       throw new Error(`主题 ${id} 的资料无效，请重新安装主题插件。`);
     }
     const name = entry.displayName?.trim() || theme.name;
-    const colors = Object.fromEntries(Object.keys(palette).map((key) => {
-      const color = theme.colors?.[key];
-      if (!validColor(color)) throw new Error(`主题 ${name} 的配色无效。`);
-      return [key, color];
-    })) as Palette;
+    const colors = readColors({ ...theme.colors, ...entry.colors }, name);
+    const darkColors = entry.darkColors && readColors({ ...colors, ...entry.darkColors }, name);
     const focusX = focus(theme.art?.focusX, 0.5);
     const motion = entry.startupMotion ?? 'glow';
     return {
-      id, directory, image, appearance, colors, name, accent: colors.accent,
+      id, directory, image, appearance, colors, darkColors, name, accent: colors.accent,
       preview: preview.toString('base64'),
       focusX, focusY: focus(theme.art?.focusY, 0.5), narrowFocusX: focus(entry.narrowFocusX, focusX),
       startupMotion: startupMotions.has(motion) ? motion : 'glow',
@@ -145,7 +174,15 @@ export async function loadCatalog(): Promise<Map<string, ThemeDefinition>> {
   return catalog;
 }
 
-function modes(theme: ThemeDefinition): string {
+function paletteVariables(colors: Palette, prefix: 'whale' | 'skin'): string[] {
+  return (Object.keys(palette) as (keyof Palette)[]).map((key) => {
+    const name = prefix === 'skin' && key === 'background' ? 'base'
+      : prefix === 'skin' && key === 'text' ? 'ink' : palette[key];
+    return `  --${prefix}-${name}: ${colors[key]};`;
+  });
+}
+
+function modes(theme: ThemeLook): string {
   const body = 'body.theme-standalone';
   const colorScheme = (selector: string, scheme: string) => `html:has(> ${selector}) { color-scheme: ${scheme} !important; }`;
   if (theme.appearance !== 'auto') {
@@ -154,18 +191,37 @@ ${body} { --skin-contrast: ${theme.appearance === 'dark' ? '#101013' : '#fff'}; 
   }
 
   const { background, panel, panelAlt, line } = theme.colors;
-  return `${colorScheme(body, 'light')}
-${colorScheme(`${body}.theme-dark`, 'dark')}
-${body} { --skin-contrast: #fff; }
-${body}.theme-dark {
-  --skin-base: color-mix(in srgb, ${background} 9%, #151312);
+  const dark = theme.darkColors ? paletteVariables(theme.darkColors, 'skin').join('\n')
+    : `  --skin-base: color-mix(in srgb, ${background} 9%, #151312);
   --skin-panel: color-mix(in srgb, ${panel} 12%, #171412);
   --skin-panel-alt: color-mix(in srgb, ${panelAlt} 19%, #181412);
   --skin-line: color-mix(in srgb, ${line} 21%, #26201e);
   --skin-ink: #f6ede5;
-  --skin-muted: #b7a9a2;
+  --skin-muted: #b7a9a2;`;
+  return `${colorScheme(body, 'light')}
+${colorScheme(`${body}.theme-dark`, 'dark')}
+${body} { --skin-contrast: #fff; }
+${body}.theme-dark {
+${dark}
   --skin-contrast: #101013;
 }`;
+}
+
+function themeStylesheet(id: string, theme: ThemeLook, css: string, whale: boolean): string {
+  const variables = paletteVariables(theme.colors, whale ? 'whale' : 'skin');
+  if (!whale) {
+    variables.push(
+      `  --skin-focus-x: ${theme.focusX * 100}%;`,
+      `  --skin-focus-y: ${theme.focusY * 100}%;`,
+      `  --skin-narrow-focus-x: ${theme.narrowFocusX * 100}%;`,
+    );
+  }
+  return `body.theme-standalone {
+  --antigravity-skin-theme: ${id};
+${variables.join('\n')}
+}
+${whale ? '' : modes(theme)}
+${css}`;
 }
 
 export async function loadTheme(theme: ThemeDefinition): Promise<ActiveTheme> {
@@ -176,19 +232,6 @@ export async function loadTheme(theme: ThemeDefinition): Promise<ActiveTheme> {
   if (jpeg ? art[0] !== 0xff || art[1] !== 0xd8 : art.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') {
     throw new Error(`主题 ${theme.name} 的壁纸无效，请重新安装主题插件。`);
   }
-
-  const prefix = whale ? 'whale' : 'skin';
-  const colors = Object.entries(palette).map(([key, variable]) => {
-    const name = !whale && variable === 'background' ? 'base' : !whale && variable === 'text' ? 'ink' : variable;
-    return `  --${prefix}-${name}: ${theme.colors[key as keyof Palette]};`;
-  });
-  if (!whale) {
-    colors.push(
-      `  --skin-focus-x: ${theme.focusX * 100}%;`,
-      `  --skin-focus-y: ${theme.focusY * 100}%;`,
-      `  --skin-narrow-focus-x: ${theme.narrowFocusX * 100}%;`,
-    );
-  }
   return {
     id: theme.id,
     artwork: {
@@ -196,11 +239,19 @@ export async function loadTheme(theme: ThemeDefinition): Promise<ActiveTheme> {
       data: art.toString('base64'),
       variable: whale ? '--whale-wallpaper' : '--skin-wallpaper',
     },
-    stylesheet: `body.theme-standalone {
-  --antigravity-skin-theme: ${theme.id};
-${colors.join('\n')}
+    stylesheet: themeStylesheet(theme.id, theme, css, whale),
+  };
 }
-${whale ? '' : modes(theme)}
-${css}`,
+
+export async function loadWallpaperTheme(
+  id: string, paletteTheme: ThemeDefinition | undefined, media?: WallpaperMedia, cover?: string,
+): Promise<ActiveTheme> {
+  const css = await readFile(new URL('gallery.css', assets), 'utf8');
+  const look = { ...(paletteTheme ?? neutralLook), focusX: 0.5, focusY: 0.5, narrowFocusX: 0.5 };
+  return {
+    id,
+    media,
+    artwork: cover ? { data: cover, mediaType: 'image/jpeg', variable: '--skin-wallpaper' } : undefined,
+    stylesheet: themeStylesheet(id, look, css, false),
   };
 }

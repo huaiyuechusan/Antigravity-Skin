@@ -7,9 +7,12 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { attachAntigravity, findAntigravity, launchAntigravity, profile } from './antigravity.mjs';
 import type { CdpConnection } from './cdp.mjs';
 import { pluginId, readSelection, saveSelection } from './preferences.mjs';
-import { defaultTheme, loadCatalog, loadTheme, startupAppearance, type ActiveTheme } from './theme-assets.mjs';
-import type { PickerState } from './theme-picker.mjs';
+import { defaultTheme, loadCatalog, loadTheme, loadWallpaperTheme, startupAppearance, type ActiveTheme } from './theme-assets.mjs';
+import type { PickerRequest, PickerState, WallpaperDiscovery, WallpaperOption } from './theme-picker.mjs';
 import { ThemeSession } from './theme.mjs';
+import { resolveWallpaperAddress, scanWallpapers, type Wallpaper } from './wallpaper-library.mjs';
+import { WallpaperMediaServer, type MediaGrant } from './wallpaper-media.mjs';
+import { importedOption, loadWallpapers, removeWallpaperRecord, saveWallpaper, type ImportedWallpaper } from './wallpaper-themes.mjs';
 
 const key = createHash('sha256').update(`${homedir()}\0${resolve(profile)}`.toLowerCase()).digest('hex').slice(0, 24);
 const endpoint = `\\\\.\\pipe\\${pluginId}-${key}`;
@@ -29,28 +32,48 @@ function claimSession(): Promise<Server | undefined> {
 }
 
 async function readThemes() {
-  const [catalog, saved] = await Promise.all([loadCatalog(), readSelection()]);
-  return { catalog, saved };
+  const [catalog, saved, imported] = await Promise.all([loadCatalog(), readSelection(), loadWallpapers()]);
+  return { catalog, saved, imported };
 }
 
-async function runSession(
+function themeError(error: unknown, fallback: string): string {
+  if (error instanceof Error && 'code' in error) {
+    if (error.code === 'ENOENT') return '找不到壁纸源文件。请确认文件仍在原位置。';
+    if (error.code === 'EPERM' || error.code === 'EACCES') return '无法读取或保存壁纸，请检查文件权限。';
+  }
+  return error instanceof Error ? error.message : fallback;
+}
+
+export async function runSession(
   connection: CdpConnection,
   themes: Awaited<ReturnType<typeof readThemes>> | undefined,
   onReady?: () => void,
 ): Promise<void> {
-  const [{ catalog, saved }, pickerCss] = await Promise.all([
+  const [{ catalog, saved, imported }, pickerCss] = await Promise.all([
     themes ?? readThemes(),
     readFile(new URL('../assets/picker.css', import.meta.url), 'utf8'),
   ]);
   const choices = [...catalog.values()].map(({ id, name, accent, preview, focusX, focusY }) =>
     ({ id, name, accent, preview, focusX, focusY }));
-  let requestedId: string | undefined;
-  const session = new ThemeSession(connection, [defaultTheme, ...choices], pickerCss, (id) => { requestedId = id; });
+  const requests: PickerRequest[] = [];
+  const session = new ThemeSession(connection, [defaultTheme, ...choices], pickerCss, (request) => {
+    if (requests.length < 8) requests.push(request);
+  });
   const loaded = new Map<string, ActiveTheme>();
+  const media = new WallpaperMediaServer();
+  let previews = new Map<string, MediaGrant>();
+  let candidates = new Map<string, Wallpaper>();
+  let active: ActiveTheme | undefined;
+  let activeGrant: MediaGrant | undefined;
 
-  async function themeFor(id: string): Promise<ActiveTheme | undefined> {
+  function importedOptions() {
+    return [...imported.values()].map((record) => importedOption(record, catalog.get(record.paletteId)?.accent));
+  }
+
+  async function builtIn(id: string): Promise<ActiveTheme | undefined> {
+    if (id === defaultTheme.id) return;
     const entry = catalog.get(id);
-    if (!entry) return undefined;
+    if (!entry) throw new Error('该主题已不在列表中。');
     const cached = loaded.get(id);
     if (cached) return cached;
     const theme = await loadTheme(entry);
@@ -58,39 +81,136 @@ async function runSession(
     return theme;
   }
 
-  let state: PickerState = { selectedId: defaultTheme.id };
-  let active: ActiveTheme | undefined;
-  if (saved && catalog.has(saved)) {
+  async function personal(record: ImportedWallpaper, grant?: MediaGrant): Promise<ActiveTheme> {
+    return loadWallpaperTheme(record.wallpaper.id, catalog.get(record.paletteId), grant?.media, record.cover?.data);
+  }
+
+  let state: PickerState = { selectedId: defaultTheme.id, imported: importedOptions() };
+
+  async function discover(items: Wallpaper[], source: WallpaperDiscovery['source'], skipped?: number) {
+    const nextPreviews = new Map<string, MediaGrant>();
+    const options: WallpaperOption[] = [];
+    for (let offset = 0; offset < items.length; offset += 24) {
+      const batch = items.slice(offset, offset + 24);
+      const prepared = await Promise.all(batch.map(async (item) => {
+        const preview = await media.preview(item).catch(() => undefined);
+        if (preview || source !== 'address' || item.kind !== 'video') return preview;
+        return media.wallpaper(item).catch(() => undefined);
+      }));
+      for (const [index, { id, name, kind }] of batch.entries()) {
+        const preview = prepared[index];
+        if (preview) nextPreviews.set(id, preview);
+        options.push({ id, name, kind, previewUrl: preview?.media.url, videoPreview: preview?.media.kind === 'video' });
+      }
+    }
+    for (const preview of previews.values()) preview.release();
+    previews = nextPreviews;
+    candidates = new Map(items.map((item) => [item.id, item]));
+    state = { ...state, discovery: { source, options, skipped } };
+  }
+
+  async function select(id: string, candidate?: Wallpaper) {
+    const previousRecord = imported.get(id);
+    const record = candidate ? {
+      wallpaper: candidate,
+      paletteId: previousRecord?.paletteId ?? imported.get(state.selectedId)?.paletteId ?? state.selectedId,
+      cover: previousRecord?.cover,
+    } : previousRecord;
+    let grant: MediaGrant | undefined;
+    let savedRecord: ImportedWallpaper | undefined;
     try {
-      active = await themeFor(saved);
-      state = { selectedId: saved };
+      if (record) grant = await media.wallpaper(record.wallpaper);
+      const theme = record ? await personal(record, grant) : await builtIn(id);
+      const nextState = { ...state, selectedId: id };
+      const preview = previews.get(id)?.media;
+      const capture = candidate ? { preview: preview?.kind === 'image' ? preview.url : undefined } : undefined;
+      const { ready, poster, error } = await session.sync(theme, nextState, capture);
+      if (ready === 0) throw new Error(error ?? '主题切换失败，请重试。');
+      if (candidate && record) savedRecord = await saveWallpaper(record, poster);
+      await saveSelection(id);
+      activeGrant?.release();
+      activeGrant = grant;
+      active = theme;
+      if (savedRecord) {
+        imported.set(id, savedRecord);
+        if (theme && savedRecord.cover) {
+          theme.artwork = { data: savedRecord.cover.data, mediaType: 'image/jpeg', variable: '--skin-wallpaper' };
+        }
+      }
+      state = { ...nextState, imported: savedRecord ? importedOptions() : state.imported };
     } catch (error) {
-      state.error = error instanceof Error ? error.message : '无法加载上次选择的主题。';
+      grant?.release();
+      if (savedRecord) {
+        if (previousRecord) await saveWallpaper(previousRecord, previousRecord.cover?.data).catch(() => undefined);
+        else await removeWallpaperRecord(id).catch(() => undefined);
+      }
+      throw error;
     }
   }
-  while (!connection.closed) {
-    const id = requestedId;
-    requestedId = undefined;
-    if (id === undefined) {
-      const ready = await session.sync(active, state).catch(() => 0);
-      if (onReady && ready > 0) {
+
+  async function restoreCover(record: ImportedWallpaper, reason: string) {
+    activeGrant?.release();
+    activeGrant = undefined;
+    active = await personal(record);
+    state = { ...state, selectedId: record.wallpaper.id, error: reason };
+  }
+
+  try {
+    if (saved) {
+      const record = imported.get(saved);
+      if (record) {
+        try {
+          activeGrant = await media.wallpaper(record.wallpaper);
+          active = await personal(record, activeGrant);
+          state.selectedId = saved;
+        } catch (error) {
+          await restoreCover(record, themeError(error, '无法加载上次的壁纸，已显示备用背景。'));
+        }
+      } else if (catalog.has(saved)) {
+        try {
+          active = await builtIn(saved);
+          state.selectedId = saved;
+        } catch (error) {
+          state.error = themeError(error, '无法加载上次选择的主题。');
+        }
+      }
+    }
+    while (!connection.closed) {
+      const request = requests.shift();
+      if (request) {
+        state = { ...state, error: undefined };
+        try {
+          if (request.action === 'scan') {
+            const scanned = await scanWallpapers();
+            await discover(scanned.items, 'scan', scanned.skipped);
+          } else if (request.action === 'address') {
+            const wallpaper = await resolveWallpaperAddress(request.address, request.kind);
+            await discover([wallpaper], 'address');
+          } else if (request.action === 'import') {
+            const wallpaper = candidates.get(request.id);
+            if (!wallpaper) throw new Error('该壁纸已不在搜索结果中，请重新选择。');
+            await select(request.id, wallpaper);
+          } else {
+            await select(request.id);
+          }
+        } catch (error) {
+          state = { ...state, error: themeError(error, '无法完成壁纸操作。') };
+        }
+        state = { ...state, receipt: request.ticket };
+      }
+      const synced = await session.sync(active, state).catch(() => undefined);
+      if (synced?.ready && onReady) {
         onReady();
         onReady = undefined;
       }
-    } else {
-      try {
-        const nextTheme = await themeFor(id);
-        const nextState = { selectedId: id };
-        if (await session.sync(nextTheme, nextState) === 0) throw new Error('主题切换失败，请重试。');
-        await saveSelection(id).catch(() => { throw new Error('无法保存主题选择。'); });
-        active = nextTheme;
-        state = nextState;
-      } catch (error) {
-        state = { selectedId: state.selectedId, error: error instanceof Error ? error.message : '无法切换主题。' };
-        await session.sync(active, state).catch(() => undefined);
+      if (synced && !synced.ready && synced.error && active?.media) {
+        const record = imported.get(state.selectedId);
+        if (record) await restoreCover(record, synced.error);
       }
+      await delay(400);
     }
-    await delay(400);
+  } finally {
+    media.close();
   }
 }
 
@@ -103,8 +223,10 @@ async function run(launch: boolean): Promise<void> {
     if (launch) {
       if (lease) {
         themes = await readThemes().catch(() => undefined);
-        const theme = themes?.saved ? themes.catalog.get(themes.saved) : undefined;
-        console.log(`startup ${JSON.stringify(startupAppearance(theme))}`);
+        const saved = themes?.saved;
+        const record = saved ? themes?.imported.get(saved) : undefined;
+        const theme = saved ? themes?.catalog.get(record?.paletteId ?? saved) : undefined;
+        console.log(`startup ${JSON.stringify(startupAppearance(theme, record ? record.cover?.path ?? null : undefined))}`);
       }
       await launchAntigravity(executable);
     }
@@ -132,9 +254,11 @@ async function run(launch: boolean): Promise<void> {
   }
 }
 
-try {
-  await run(process.argv[2] === '--launch');
-} catch (error) {
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
+if (import.meta.main) {
+  try {
+    await run(process.argv[2] === '--launch');
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  }
 }

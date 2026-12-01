@@ -58,8 +58,41 @@ body.theme-standalone {
   --color-selection-background: color-mix(in srgb, var(--skin-accent-alt) 32%, var(--skin-paper));
   color: var(--foreground) !important;
   background: var(--skin-wash) fixed,
-    var(--skin-wallpaper) var(--skin-focus-x) var(--skin-focus-y) / cover no-repeat fixed,
+    var(--skin-wallpaper, none) var(--skin-focus-x) var(--skin-focus-y) / cover no-repeat fixed,
     var(--skin-base) !important;
+}
+
+body.theme-standalone:has(> [data-antigravity-skin-wallpaper]:not([hidden])) {
+  isolation: isolate;
+}
+
+[data-antigravity-skin-wallpaper] {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+[data-antigravity-skin-wallpaper][hidden],
+body:has([data-browser-hole]:not([data-browser-hole="false"])) > [data-antigravity-skin-wallpaper] {
+  display: none !important;
+}
+
+[data-antigravity-skin-wallpaper] > :is(img, video, iframe) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+[data-antigravity-skin-wallpaper]::after {
+  position: absolute;
+  inset: 0;
+  background: var(--skin-wash);
+  content: "";
 }
 
 body.theme-standalone:has([data-browser-hole]:not([data-browser-hole="false"])) {
@@ -106,6 +139,8 @@ body.theme-standalone [data-testid="agent-input-box"] {
   --card: var(--skin-glass);
   --color-card: var(--card);
   --color-border: var(--card-border);
+  --onyx-frame: var(--skin-composer);
+  --onyx-raised: var(--card);
 }
 
 body.theme-standalone [data-testid="agent-input-box"]:focus-within {
