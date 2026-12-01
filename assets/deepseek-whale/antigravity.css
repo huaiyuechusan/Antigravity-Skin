@@ -72,20 +72,141 @@ body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false
   background-color: transparent;
 }
 
+/* 消除壁纸下对话区底部与输入框外层的原生渐变横条与不透明停靠底板 */
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"]))) #root
+  div:has(> [data-testid="agent-input-box"]) {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"]))) #root
+  div:has(> [data-testid="agent-input-box"])::before,
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"]))) #root
+  div:has(> [data-testid="agent-input-box"])::after {
+  background: transparent !important;
+  background-image: none !important;
+}
+
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
+  [data-testid="conversation-view"]
+  .absolute.bottom-0.pointer-events-none:is(.inset-x-4, .left-4)[style*="linear-gradient(to top, var(--background), transparent)"] {
+  background-image: none !important;
+}
+
 body.theme-standalone :is([data-testid="title-menu-bar"],
   [role="navigation"][aria-label="Sidebar"], [data-testid="settings-sidebar"]) {
   background-color: var(--whale-shell-surface);
 }
 
 body.theme-standalone [role="navigation"][aria-label="Sidebar"] {
-  border-inline-end: 1px solid var(--whale-shell-border);
+  border-inline-end: 1px solid color-mix(in srgb, var(--whale-shell-border) 55%, transparent);
   border-radius: 0 14px 14px 0;
 }
 
-body.theme-standalone [data-testid="conversation-view"]:has([data-testid="user-input-step"], [data-testid="agent-response"])
-  :is([data-testid="agent-response"], [data-testid="user-input-step"]) {
-  background-color: rgb(249 251 255 / .92);
-  border-radius: 12px;
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"]))) #root :is(
+  div:has(> [role="navigation"][aria-label="Sidebar"]),
+  div:has(> div > [role="navigation"][aria-label="Sidebar"])
+) {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"]))) :is(
+  [data-testid="window-titlebar"],
+  header:has([data-testid="title-menu-bar"]),
+  div:has([data-testid="title-menu-bar"]):not(:has([role="navigation"][aria-label="Sidebar"])):not(:has([data-testid="conversation-view"])),
+  [role="navigation"][aria-label="Sidebar"]
+) {
+  background-color: color-mix(in srgb, var(--whale-shell-surface) 38%, transparent) !important;
+  backdrop-filter: blur(14px) saturate(130%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(130%) !important;
+}
+
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"]))) :is(
+  [data-testid="title-menu-bar"],
+  [data-testid="window-controls"]
+) {
+  background-color: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
+  [role="navigation"][aria-label="Sidebar"] :is(
+    .bg-sidebar,
+    div[class*="bg-sidebar"],
+    [data-testid="sidebar-footer"],
+    [data-testid="conversation-list-sidebar"],
+    [class*="bg-background"],
+    [class*="bg-gradient-to-t"],
+    [class*="bg-gradient-to-b"],
+    [class*="from-sidebar"],
+    [class*="from-background"],
+    [style*="linear-gradient"]
+  ):not([data-testid="new-conversation-button"]):not([data-testid="conversation-row-sidebar"]):not([class*="bg-sidebar-secondary"]) {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
+  [role="navigation"][aria-label="Sidebar"] :is(
+    [data-testid="sidebar-footer"],
+    [data-testid="conversation-list-sidebar"]
+  ) {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+body.theme-standalone [data-testid="conversation-view"] [data-testid="user-input-step"] {
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+body.theme-standalone [data-testid="conversation-view"] [data-testid="user-input-step"]
+  :is([class*="bg-card-border"] > [class~="bg-card"], [data-testid="lifted-context-menu-trigger"] > .bg-card, .bg-card:not(:has(.bg-card))):not(:has(> img)):not(:has(img[alt*="User uploaded media" i])) {
+  background-color: rgb(249 251 255 / .62) !important;
+  backdrop-filter: blur(14px) saturate(130%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(130%) !important;
+  border-radius: 16px !important;
+}
+
+body.theme-standalone [data-testid="conversation-view"] [data-testid="agent-response"] {
+  background-color: rgb(249 251 255 / .58) !important;
+  backdrop-filter: blur(12px) saturate(130%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(130%) !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  padding: 0 16px !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--whale-shell-border) 58%, transparent) !important;
+}
+
+body.theme-standalone [data-testid="conversation-view"] [data-testid="agent-response"]:has(
+  [data-testid="planner-response-text"],
+  [data-testid="trajectory-file-changes"],
+  .artifact-card,
+  [class*="artifact-card"]
+) {
+  padding: 12px 16px !important;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 160px;
+}
+
+body.theme-standalone [data-testid="conversation-row-sidebar"] {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 36px;
+}
+
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"]))) :is(
+  [role="menu"]:not(:empty),
+  [role="listbox"]:not(:empty),
+  [role="dialog"],
+  [role="alertdialog"],
+  [data-radix-popper-content-wrapper] > [role]:not(:empty)
+) {
+  background-color: color-mix(in srgb, var(--whale-shell-surface) 74%, transparent) !important;
+  backdrop-filter: blur(18px) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(135%) !important;
 }
 
 body.theme-standalone [data-testid="agent-input-box"] {
