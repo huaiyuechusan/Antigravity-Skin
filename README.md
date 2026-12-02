@@ -28,7 +28,7 @@ Antigravity Skin 在 Antigravity 左侧新增「主题」入口。点选预览�
 - **12 套内置主题**和 Antigravity 默认外观可离线切换。其余 **50 套主题**可在网页主题库一键应用。
 - **Wallpaper Engine 导入**可扫描 Steam 游戏库，将已下载的图片、视频和网页壁纸加入「我的壁纸」。
 - **启动动效**跟随所选主题。通过 **Antigravity (Skin)** 启动时会看到相应的壁纸、动效和启动进度。Windows 关闭动画效果时，启动画面静态显示。
-- **启动入口**由安装器添加到 Windows 开始菜单，并沿用 Agy Powertools 已保存的独立代理设置。
+- **日常启动**可使用原有 Antigravity 快捷方式。安装器也会在 Windows 开始菜单添加 **Antigravity (Skin)**，此入口会沿用 Agy Powertools 已保存的独立代理设置。
 
 ### 效果截图
 
@@ -80,10 +80,12 @@ Antigravity Skin 在 Antigravity 左侧新增「主题」入口。点选预览�
 
 1. 打开 [GitHub Releases](https://github.com/huaiyuechusan/Antigravity-Skin/releases/latest)，下载 `Antigravity-Skin-Setup-<版本>-win-x64.exe`。
 2. 如果 Antigravity 正在运行，先从应用菜单退出。双击下载的 EXE，点击 **安装 / 更新**。
-3. 在安装器中点击 **打开 Antigravity**，或从 Windows 开始菜单打开 **Antigravity (Skin)**。
+3. 从原有的 Antigravity 快捷方式启动。要观看启动动效，可以在安装器中点击 **打开 Antigravity**，或从 Windows 开始菜单打开 **Antigravity (Skin)**。
 4. 在应用左侧点击 **主题**，选择想使用的皮肤。
 
 更新或卸载时，先从应用菜单退出 Antigravity，然后打开安装器，点击 **安装 / 更新** 或 **卸载**。安装器会显示安装包版本和当前已安装的版本，便于确认升级结果。如果 Antigravity 安装在自定义目录，可以将环境变量 `ANTIGRAVITY_EXE` 设为 `Antigravity.exe` 的完整路径。
+
+如果 Antigravity 更新后重置了快捷方式，插件会尝试恢复启动参数。如果皮肤仍无法连接，按提示确认重启即可重新加载。卸载时会清理插件添加的快捷方式参数，启用 Agy Powertools 时会保留它使用的调试端口参数。
 
 ### 从网页主题库换肤
 

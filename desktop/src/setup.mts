@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 import { findAntigravity, powershell } from './antigravity.mjs';
 import { preserveLibraryThemes } from './library-theme.mjs';
 import { pluginId, readSelection, saveSelection } from './preferences.mjs';
+import { configureAntigravityShortcuts, restoreAntigravityShortcuts } from './self-heal.mjs';
 
 const exec = promisify(execFile);
 const setupName = 'Antigravity Skin Setup.exe';
@@ -215,9 +216,14 @@ async function setup(install: boolean, programs: string): Promise<void> {
     }
   }
 
-  if (install && !await readSelection()) {
-    const legacy = await readSelection(join(source, '..', '..', 'Antigravity-Skin', 'theme-selection.json'));
-    if (legacy) await saveSelection(legacy).catch(() => undefined);
+  if (install) {
+    await configureAntigravityShortcuts().catch(() => undefined);
+    if (!await readSelection()) {
+      const legacy = await readSelection(join(source, '..', '..', 'Antigravity-Skin', 'theme-selection.json'));
+      if (legacy) await saveSelection(legacy).catch(() => undefined);
+    }
+  } else {
+    await restoreAntigravityShortcuts().catch(() => undefined);
   }
 }
 
@@ -228,7 +234,7 @@ try {
   }
   await setup(mode === 'install', programs);
   console.log(mode === 'install'
-    ? '主题插件已安装。请先退出仍在运行的 Antigravity，再从安装器或开始菜单打开 Antigravity (Skin)。'
+    ? '主题插件已安装。请先退出仍在运行的 Antigravity，再直接打开 Antigravity，或从开始菜单打开 Antigravity (Skin) 体验启动动效。'
     : '主题插件已卸载。重新打开 Antigravity 后，侧栏入口和应用中的皮肤会移除。');
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));

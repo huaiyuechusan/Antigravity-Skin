@@ -1,7 +1,9 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:net';
+import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { attachAntigravity, findAntigravity, launchAntigravity } from './antigravity.mjs';
+import { fileURLToPath } from 'node:url';
+import { attachAntigravity, launchAntigravity, resolveAntigravityExecutable } from './antigravity.mjs';
 import type { CdpConnection } from './cdp.mjs';
 import {
   forwardApplication, readApplication, receiveApplication, sessionEndpoint, type ThemeApplication, type ThemeRequest,
@@ -10,6 +12,7 @@ import {
   installedVersion, loadCommunityThemes, readCommunityVersion, saveCommunityVersion, type CommunityVersion,
 } from './community-theme.mjs';
 import { readHiddenBuiltIns, readSelection, saveHiddenBuiltIns, saveSelection } from './preferences.mjs';
+import { createDebugPortMonitor } from './self-heal.mjs';
 import { defaultTheme, loadCatalog, loadTheme, loadWallpaperTheme, startupAppearance, type ActiveTheme, type ThemeOption } from './theme-assets.mjs';
 import type { PickerRequest, PickerState, WallpaperDiscovery, WallpaperOption } from './theme-picker.mjs';
 import { ThemeSession } from './theme.mjs';
@@ -312,9 +315,26 @@ export async function runSession(
   }
 }
 
+async function loadExecutable(): Promise<string> {
+  const launchConfig = new URL('../launch.json', import.meta.url);
+  let saved: string | undefined;
+  try {
+    const parsed = JSON.parse(await readFile(launchConfig, 'utf8')) as { executable?: unknown };
+    if (typeof parsed.executable === 'string') saved = parsed.executable;
+  } catch {
+    saved = undefined;
+  }
+  const executable = await resolveAntigravityExecutable(saved);
+  if (!process.env.ANTIGRAVITY_EXE && executable !== saved) {
+    await writeFile(launchConfig, JSON.stringify({ executable })).catch(() => undefined);
+  }
+  return executable;
+}
+
 async function run(launch: boolean, application?: ThemeRequest): Promise<void> {
-  const settings = JSON.parse(await readFile(new URL('../launch.json', import.meta.url), 'utf8')) as { executable: string };
-  const executable = await findAntigravity(settings.executable);
+  const executable = await loadExecutable();
+  const launcherPath = join(fileURLToPath(new URL('../', import.meta.url)), 'Launcher.exe');
+  const monitor = launch ? undefined : createDebugPortMonitor({ executable, launcherPath });
   let themes: Awaited<ReturnType<typeof readThemes>> | undefined;
   const applications: ThemeApplication[] = [];
   let lease = launch ? await claimSession(applications) : undefined;
@@ -344,6 +364,7 @@ async function run(launch: boolean, application?: ThemeRequest): Promise<void> {
     for (;;) {
       const connection = await attachAntigravity(executable);
       if (connection) {
+        monitor?.onConnected();
         try {
           if (!launch) lease = await claimSession(applications);
           if (lease) await runSession(connection, themes, launch ? () => console.log('ready') : undefined, applications);
@@ -353,6 +374,8 @@ async function run(launch: boolean, application?: ThemeRequest): Promise<void> {
           lease = undefined;
         }
         if (launch) return;
+      } else {
+        await monitor?.onMissing();
       }
       if (launch && Date.now() >= deadline) {
         throw new Error('主题插件未连接。请从应用菜单退出 Antigravity，再从开始菜单打开 Antigravity (Skin)。');

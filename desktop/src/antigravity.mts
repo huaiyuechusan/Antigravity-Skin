@@ -13,14 +13,55 @@ const portFile = process.env.ANTIGRAVITY_CDP_PORT_FILE || process.env.AGY_BROWSE
 const system32 = join(process.env.SystemRoot || 'C:\\Windows', 'System32');
 export const powershell = join(system32, 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 
-export async function findAntigravity(custom = process.env.ANTIGRAVITY_EXE): Promise<string> {
-  const candidates = custom ? [custom] : [
-    process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, 'Programs', 'Antigravity', 'Antigravity.exe'),
-    process.env.ProgramFiles && join(process.env.ProgramFiles, 'Antigravity', 'Antigravity.exe'),
+async function existingAntigravity(candidate: string | undefined): Promise<string | undefined> {
+  if (!candidate || !isAbsolute(candidate) || basename(candidate).toLowerCase() !== 'antigravity.exe') return;
+  if ((await stat(candidate).catch(() => undefined))?.isFile()) return realpath(candidate);
+}
+
+export async function findAntigravity(custom = process.env.ANTIGRAVITY_EXE, env = process.env): Promise<string> {
+  if (custom) {
+    const resolved = await existingAntigravity(custom);
+    if (resolved) return resolved;
+    throw new Error('找不到 Antigravity App。自定义安装目录可用 ANTIGRAVITY_EXE 指定 Antigravity.exe。');
+  }
+  const agentExe = env.ANTIGRAVITY_AGENTAPI_EXE;
+  const fromAgent = agentExe && isAbsolute(agentExe)
+    ? join(dirname(dirname(dirname(agentExe))), 'Antigravity.exe')
+    : undefined;
+  const candidates = [
+    fromAgent,
+    env.LOCALAPPDATA && join(env.LOCALAPPDATA, 'Programs', 'Antigravity', 'Antigravity.exe'),
+    env.ProgramFiles && join(env.ProgramFiles, 'Antigravity', 'Antigravity.exe'),
+    env['ProgramFiles(x86)'] && join(env['ProgramFiles(x86)'], 'Antigravity', 'Antigravity.exe'),
   ];
   for (const candidate of candidates) {
-    if (!candidate || !isAbsolute(candidate) || basename(candidate).toLowerCase() !== 'antigravity.exe') continue;
-    if ((await stat(candidate).catch(() => undefined))?.isFile()) return realpath(candidate);
+    const resolved = await existingAntigravity(candidate);
+    if (resolved) return resolved;
+  }
+  throw new Error('找不到 Antigravity App。自定义安装目录可用 ANTIGRAVITY_EXE 指定 Antigravity.exe。');
+}
+
+export async function resolveAntigravityExecutable(saved?: string, env = process.env): Promise<string> {
+  if (env.ANTIGRAVITY_EXE) return findAntigravity(env.ANTIGRAVITY_EXE, env);
+  const agentExe = env.ANTIGRAVITY_AGENTAPI_EXE;
+  const fromAgent = agentExe && isAbsolute(agentExe)
+    ? join(dirname(dirname(dirname(agentExe))), 'Antigravity.exe')
+    : undefined;
+  const candidates = [
+    fromAgent,
+    saved,
+    env.LOCALAPPDATA && join(env.LOCALAPPDATA, 'Programs', 'Antigravity', 'Antigravity.exe'),
+    env.ProgramFiles && join(env.ProgramFiles, 'Antigravity', 'Antigravity.exe'),
+    env['ProgramFiles(x86)'] && join(env['ProgramFiles(x86)'], 'Antigravity', 'Antigravity.exe'),
+  ];
+  const seen = new Set<string>();
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    const key = candidate.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const resolved = await existingAntigravity(candidate);
+    if (resolved) return resolved;
   }
   throw new Error('找不到 Antigravity App。自定义安装目录可用 ANTIGRAVITY_EXE 指定 Antigravity.exe。');
 }
@@ -105,8 +146,7 @@ export function powertoolsProxyLaunch(settings: Record<string, unknown>, environ
   };
 }
 
-async function powertoolsLaunch() {
-  const home = homedir();
+export async function powertoolsLaunch(home = homedir(), environment: NodeJS.ProcessEnv = process.env) {
   const plugin = join(home, '.gemini', 'config', 'plugins', 'agy-powertools', 'plugin.json');
   if (!(await stat(plugin).catch(() => undefined))?.isFile()) return;
   const settingsPath = join(home, '.gemini', 'antigravity', 'plugin_data', 'agy-powertools', 'settings.json');
@@ -115,7 +155,7 @@ async function powertoolsLaunch() {
       if (error.code === 'ENOENT') return '{}';
       throw error;
     });
-    return powertoolsProxyLaunch(JSON.parse(text) as Record<string, unknown>, process.env);
+    return powertoolsProxyLaunch(JSON.parse(text) as Record<string, unknown>, environment);
   } catch {
     throw new Error('无法读取 Agy Powertools 的启动设置。请从 Powertools 启动 Antigravity。');
   }
