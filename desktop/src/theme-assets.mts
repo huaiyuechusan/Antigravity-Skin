@@ -223,7 +223,8 @@ function paletteVariables(colors: Palette, prefix: 'whale' | 'skin'): string[] {
 
 function modes(theme: ThemeLook): string {
   const body = 'body.theme-standalone';
-  const colorScheme = (selector: string, scheme: string) => `html:has(> ${selector}) { color-scheme: ${scheme} !important; }`;
+  const colorScheme = (selector: string, scheme: string) =>
+    `html:has(> ${selector}), ${selector} { color-scheme: ${scheme} !important; }`;
   if (theme.appearance !== 'auto') {
     return `${colorScheme(body, theme.appearance)}
 ${body} { --skin-contrast: ${theme.appearance === 'dark' ? '#101013' : '#fff'}; }`;
@@ -238,9 +239,9 @@ ${body} { --skin-contrast: ${theme.appearance === 'dark' ? '#101013' : '#fff'}; 
   --skin-ink: #f6ede5;
   --skin-muted: #b7a9a2;`;
   return `${colorScheme(body, 'light')}
-${colorScheme(`${body}.theme-dark`, 'dark')}
+${colorScheme(`${body}:is(.theme-dark, .dark)`, 'dark')}
 ${body} { --skin-contrast: #fff; }
-${body}.theme-dark {
+${body}:is(.theme-dark, .dark) {
 ${dark}
   --skin-contrast: #101013;
 }`;

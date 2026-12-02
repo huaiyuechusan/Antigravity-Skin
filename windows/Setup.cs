@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -12,11 +13,14 @@ using Microsoft.Win32;
 
 internal sealed class Setup : Form
 {
+    private static readonly string InstalledPlugin = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+        @".gemini\config\plugins\antigravity-skin");
     private readonly string programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
     private readonly string source = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "plugin");
+    private readonly Label versions = new Label { AutoSize = true, Margin = new Padding(0, 0, 0, 10) };
     private readonly Label status = new Label {
         AutoSize = true,
-        Text = "安装后从开始菜单打开 Antigravity (Skin)，再点击左侧的「主题」。",
+        Text = "退出 Antigravity 后，点击「安装 / 更新」应用此安装包。",
     };
     private readonly Button install = MakeButton("安装 / 更新");
     private readonly Button uninstall = MakeButton("卸载");
@@ -29,16 +33,17 @@ internal sealed class Setup : Form
         Font = new Font("Microsoft YaHei UI", 10f);
         AutoScaleMode = AutoScaleMode.Dpi;
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(520, 190);
-        MinimumSize = new Size(460, 228);
+        ClientSize = new Size(520, 220);
+        MinimumSize = new Size(460, 258);
         MaximizeBox = false;
 
         var layout = new TableLayoutPanel {
             Dock = DockStyle.Fill,
             Padding = new Padding(20),
             ColumnCount = 1,
-            RowCount = 3,
+            RowCount = 4,
         };
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -53,10 +58,12 @@ internal sealed class Setup : Form
         var actions = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = false };
         actions.Controls.AddRange(new Control[] { install, uninstall, open });
         layout.Controls.Add(heading, 0, 0);
-        layout.Controls.Add(status, 0, 1);
-        layout.Controls.Add(actions, 0, 2);
+        layout.Controls.Add(versions, 0, 1);
+        layout.Controls.Add(status, 0, 2);
+        layout.Controls.Add(actions, 0, 3);
         Controls.Add(layout);
 
+        RefreshVersions();
         open.Enabled = File.Exists(Shortcut);
         open.Click += delegate {
             try { Process.Start(new ProcessStartInfo(Shortcut) { UseShellExecute = true }); }
@@ -71,6 +78,30 @@ internal sealed class Setup : Form
     }
 
     private string Shortcut { get { return Path.Combine(programs, "Antigravity (Skin).lnk"); } }
+
+    private static string ReadVersion(string directory)
+    {
+        try {
+            var json = File.ReadAllText(Path.Combine(directory, "plugin.json"));
+            var manifest = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(json);
+            object value;
+            if (manifest != null && manifest.TryGetValue("version", out value) && value is string) {
+                var version = (string)value;
+                if (Regex.IsMatch(version, @"\A\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]+)?\z")) return version;
+            }
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        catch (ArgumentException) { }
+        catch (InvalidOperationException) { }
+        return null;
+    }
+
+    private void RefreshVersions()
+    {
+        versions.Text = "安装包 " + (ReadVersion(source) ?? "版本未知")
+            + "  ·  已安装 " + (ReadVersion(InstalledPlugin) ?? "未检测到");
+    }
 
     private static Button MakeButton(string text)
     {
@@ -90,6 +121,7 @@ internal sealed class Setup : Form
         catch (Exception error) { status.Text = error.Message; }
         finally {
             working = false;
+            RefreshVersions();
             install.Enabled = uninstall.Enabled = true;
             open.Enabled = File.Exists(Shortcut);
         }
@@ -98,8 +130,7 @@ internal sealed class Setup : Form
     private static void RegisterCommunityProtocol(bool installing)
     {
         const string scheme = @"Software\Classes\antigravity-skin";
-        var launcher = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            @".gemini\config\plugins\antigravity-skin\Launcher.exe");
+        var launcher = Path.Combine(InstalledPlugin, "Launcher.exe");
         var command = "\"" + launcher + "\" --community \"%1\"";
         using (var current = Registry.CurrentUser.OpenSubKey(scheme + @"\shell\open\command")) {
             var registered = current == null ? null : current.GetValue("") as string;

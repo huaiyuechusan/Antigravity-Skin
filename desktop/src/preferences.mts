@@ -3,7 +3,7 @@ import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { customProfile } from './antigravity.mjs';
-import { themeIdPattern } from './theme-assets.mjs';
+import { defaultTheme, themeIdPattern } from './theme-assets.mjs';
 
 export const pluginId = 'antigravity-skin';
 const profileKey = customProfile
@@ -11,6 +11,7 @@ const profileKey = customProfile
   : '';
 export const pluginData = join(homedir(), '.gemini', 'antigravity', 'plugin_data', pluginId);
 const file = join(pluginData, `theme-selection${profileKey}.json`);
+const hiddenBuiltInsFile = join(pluginData, `hidden-themes${profileKey}.json`);
 export const wallpaperData = join(pluginData, `wallpapers${profileKey}`);
 export const communityThemeData = join(pluginData, `community-themes${profileKey}`);
 
@@ -21,6 +22,19 @@ export async function readSelection(source: string | URL = file): Promise<string
   } catch {
     return undefined;
   }
+}
+
+export async function readHiddenBuiltIns(): Promise<string[]> {
+  try {
+    const value: unknown = JSON.parse(await readFile(hiddenBuiltInsFile, 'utf8'));
+    if (Array.isArray(value)) {
+      return [...new Set(value.filter((id): id is string =>
+        typeof id === 'string' && id !== defaultTheme.id && themeIdPattern.test(id)))];
+    }
+  } catch {
+    return [];
+  }
+  return [];
 }
 
 export async function writePreference(path: string, content: Buffer | string): Promise<void> {
@@ -37,4 +51,8 @@ export async function writePreference(path: string, content: Buffer | string): P
 
 export async function saveSelection(id: string): Promise<void> {
   await writePreference(file, `${JSON.stringify(id)}\n`);
+}
+
+export async function saveHiddenBuiltIns(ids: string[]): Promise<void> {
+  await writePreference(hiddenBuiltInsFile, `${JSON.stringify(ids)}\n`);
 }

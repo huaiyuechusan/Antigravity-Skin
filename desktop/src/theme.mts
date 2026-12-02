@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { CdpConnection } from './cdp.mjs';
-import { themeIdPattern, type ActiveTheme, type ThemeOption } from './theme-assets.mjs';
+import { defaultTheme, themeIdPattern, type ActiveTheme, type ThemeOption } from './theme-assets.mjs';
 import { installPicker, pickerBinding, pickerWorld, type PickerRequest, type PickerState } from './theme-picker.mjs';
 import { installWallpaperRenderer, type StagedWallpaper } from './wallpaper-renderer.mjs';
 
@@ -60,6 +60,32 @@ const hubDocument = `Boolean(
   Array.from(document.styleSheets).some(sheet => sheet.href === location.origin + '/jetbox.css')
 )`;
 
+const syncTitleBarOverlayExpression = `(() => {
+  const api = window.electronNative;
+  if (!api || typeof api.setTitleBarOverlay !== 'function' || api.customWindowControls === true || !document.body) return;
+  const toHex = (value) => {
+    const probe = document.createElement('div');
+    probe.style.color = value;
+    document.body.appendChild(probe);
+    const computed = getComputedStyle(probe).color;
+    probe.remove();
+    if (!computed) return '';
+    const canvas = document.createElement('canvas');
+    canvas.width = 1;
+    canvas.height = 1;
+    const context = canvas.getContext('2d');
+    if (!context) return '';
+    context.fillStyle = computed;
+    context.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
+    if (a === 0) return '';
+    return '#' + [r, g, b].map((channel) => channel.toString(16).padStart(2, '0')).join('');
+  };
+  const color = toHex('var(--sidebar)') || toHex('var(--background)');
+  const symbolColor = toHex('var(--secondary-foreground)') || toHex('var(--foreground)');
+  if (color && symbolColor) void Promise.resolve(api.setTitleBarOverlay({ color, symbolColor })).catch(() => undefined);
+})()`;
+
 async function decodeWallpaper(mediaType: string, encoded: string): Promise<string> {
   const binary = atob(encoded);
   const bytes = new Uint8Array(binary.length);
@@ -83,7 +109,8 @@ function readRequest(payload: unknown): PickerRequest | undefined {
     if (typeof value?.ticket !== 'string' || !/^[a-f\d-]{36}$/.test(value.ticket)) return;
     const { action, ticket, id, address, kind } = value;
     if (action === 'scan') return { action, ticket };
-    if ((action === 'select' || action === 'import') && typeof id === 'string' && themeIdPattern.test(id)) {
+    if ((action === 'select' || action === 'import' || action === 'delete' || action === 'restore')
+      && typeof id === 'string' && themeIdPattern.test(id)) {
       return { action, ticket, id };
     }
     if (action === 'address' && typeof address === 'string' && address.length <= 4096
@@ -115,7 +142,7 @@ export class ThemeSession {
     onRequest: (request: PickerRequest) => void,
   ) {
     this.#allowedIds = new Set(choices.map(({ id }) => id));
-    this.#installPicker = `(${installPicker.toString()}).bind(null,${JSON.stringify(choices)})`;
+    this.#installPicker = `(${installPicker.toString()}).bind(null,${JSON.stringify(choices)},${JSON.stringify(defaultTheme.id)})`;
     pipe.onEvent = ({ method, params, sessionId }) => {
       if (method === 'Target.detachedFromTarget') {
         for (const [targetId, page] of this.#pages) {
@@ -153,9 +180,15 @@ export class ThemeSession {
         && page.pickerContext === params.executionContextId && page.pickerState) {
         const request = readRequest(params.payload);
         if (!request) return;
-        const { imported, discovery } = page.pickerState;
-        if (request.action === 'select' && !this.#allowedIds.has(request.id)
-          && !imported.some(({ id }) => id === request.id)) return;
+        const { imported, discovery, hiddenBuiltIns } = page.pickerState;
+        if (request.action === 'select' || request.action === 'delete') {
+          const available = this.#allowedIds.has(request.id)
+            ? !hiddenBuiltIns.includes(request.id)
+            : imported.some(({ id }) => id === request.id);
+          if (!available || (request.action === 'delete' && request.id === defaultTheme.id)) return;
+        }
+        if (request.action === 'restore'
+          && (!this.#allowedIds.has(request.id) || !hiddenBuiltIns.includes(request.id))) return;
         if (request.action === 'import' && !discovery?.options.some(({ id }) => id === request.id)) return;
         onRequest(request);
       }
@@ -353,6 +386,10 @@ export class ThemeSession {
         if (page.navigation !== navigation) return;
         if (page.sheetId !== sheetId) throw new Error('主题样式连接已失效。');
       }
+      await this.pipe.send('Runtime.evaluate', {
+        expression: syncTitleBarOverlayExpression,
+        returnByValue: true,
+      }, sessionId).catch(() => undefined);
       const finish = stageId ? `commit(${JSON.stringify(stageId)})` : 'clear()';
       const finished = await this.#evaluate<boolean>(
         `globalThis.__antigravitySkinMedia?.${finish} ?? ${stageId === undefined}`, contextId, sessionId,

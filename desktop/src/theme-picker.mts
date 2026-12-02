@@ -17,6 +17,7 @@ export interface WallpaperDiscovery {
 
 export interface PickerState {
   selectedId: string;
+  hiddenBuiltIns: string[];
   imported: ThemeOption[];
   discovery?: WallpaperDiscovery;
   receipt?: string;
@@ -26,7 +27,7 @@ export interface PickerState {
 export type PickerUpdate = Omit<PickerState, 'imported'> & { imported?: ThemeOption[] };
 
 type PickerAction =
-  | { action: 'select' | 'import'; id: string }
+  | { action: 'select' | 'import' | 'delete' | 'restore'; id: string }
   | { action: 'scan' }
   | { action: 'address'; address: string; kind?: WallpaperKind };
 
@@ -34,7 +35,9 @@ export type PickerRequest = PickerAction & { ticket: string };
 export const pickerWorld = 'AntigravitySkinPicker';
 export const pickerBinding = '__antigravitySkinSelect';
 
-export function installPicker(options: ThemeOption[], state: PickerUpdate, binding: string, stylesheet: string): boolean {
+export function installPicker(
+  options: ThemeOption[], defaultId: string, state: PickerUpdate, binding: string, stylesheet: string,
+): boolean {
   const global = globalThis as typeof globalThis & {
     __antigravitySkinSync?: (next: PickerUpdate) => boolean;
     __antigravitySkinDispose?: () => void;
@@ -83,12 +86,14 @@ export function installPicker(options: ThemeOption[], state: PickerUpdate, bindi
   title.textContent = '主题';
   const headerActions = document.createElement('div');
   headerActions.className = 'actions';
+  const manage = button('管理主题', 'action');
+  manage.setAttribute('aria-pressed', 'false');
   const importToggle = button('导入壁纸', 'action');
   importToggle.setAttribute('aria-controls', 'antigravity-skin-import');
   importToggle.setAttribute('aria-expanded', 'false');
   const close = button('×', 'close');
   close.setAttribute('aria-label', '关闭主题面板');
-  headerActions.append(importToggle, close);
+  headerActions.append(manage, importToggle, close);
   header.append(title, headerActions);
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
@@ -160,15 +165,39 @@ export function installPicker(options: ThemeOption[], state: PickerUpdate, bindi
   results.append(summary, filter, candidates, resultActions);
   importer.append(form, results);
   dialog.append(header, status, importer, themeLists);
-  shadow.append(trigger, dialog);
+
+  const confirmation = document.createElement('dialog');
+  confirmation.className = 'confirmation';
+  const confirmationTitle = document.createElement('h2');
+  confirmationTitle.id = 'antigravity-skin-confirmation-title';
+  const confirmationText = document.createElement('p');
+  confirmationText.id = 'antigravity-skin-confirmation-text';
+  confirmation.setAttribute('aria-labelledby', confirmationTitle.id);
+  confirmation.setAttribute('aria-describedby', confirmationText.id);
+  const confirmationActions = document.createElement('div');
+  confirmationActions.className = 'actions';
+  const cancel = button('取消', 'action');
+  cancel.autofocus = true;
+  const confirm = button('删除', 'action');
+  confirmationActions.append(cancel, confirm);
+  confirmation.append(confirmationTitle, confirmationText, confirmationActions);
+  shadow.append(trigger, dialog, confirmation);
 
   const labels = { image: '图片', video: '视频', web: '网页' };
-  const themeInputs = new Map<string, HTMLInputElement>();
-  const importedInputs = new Map<string, HTMLInputElement>();
+  interface ThemeCard {
+    container: HTMLElement;
+    input: HTMLInputElement;
+    control?: HTMLButtonElement;
+    name: string;
+  }
+  const themeCards = new Map<string, ThemeCard>();
+  const importedCards = new Map<string, ThemeCard>();
   const builtInPreviews: string[] = [];
   const importedPreviews: string[] = [];
   const pageSize = 16;
   let current = state;
+  let managing = false;
+  let confirming: { id: string; builtIn: boolean } | undefined;
   let discovery: WallpaperDiscovery | undefined;
   let candidateId: string | undefined;
   let page = 0;
@@ -233,22 +262,73 @@ export function installPicker(options: ThemeOption[], state: PickerUpdate, bindi
     return { card, input };
   }
 
-  function addThemes(choices: ThemeOption[], parent: HTMLElement, inputs: Map<string, HTMLInputElement>, urls: string[]) {
+  function addThemes(
+    choices: ThemeOption[], parent: HTMLElement, cards: Map<string, ThemeCard>, urls: string[], builtIn: boolean,
+  ) {
     for (const option of choices) {
-      const entry = card(option, option.preview ? artUrl(option.preview, urls) : undefined, 'antigravity-skin-choice');
-      inputs.set(option.id, entry.input);
-      parent.append(entry.card);
+      const { id, name, preview } = option;
+      const entry = card(option, preview ? artUrl(preview, urls) : undefined, 'antigravity-skin-choice');
+      if (id === defaultId) {
+        cards.set(id, { container: entry.card, input: entry.input, name });
+        parent.append(entry.card);
+        continue;
+      }
+      const container = document.createElement('div');
+      container.className = 'managed-card';
+      const control = button('', 'action theme-action');
+      control.addEventListener('click', (event) => {
+        if (!event.isTrusted || !managing || pending) return;
+        if (builtIn && current.hiddenBuiltIns.includes(id)) {
+          send({ action: 'restore', id }, '正在恢复主题…');
+          return;
+        }
+        confirming = { id, builtIn };
+        confirmationTitle.textContent = builtIn ? '隐藏主题？' : option.kind ? '删除壁纸？' : '删除主题？';
+        const consequence = builtIn ? '将从主题列表隐藏，可在管理主题中恢复。' : '将从「我的主题与壁纸」中删除。';
+        const fallback = current.selectedId === id ? ' 当前外观将切回 Antigravity 默认。' : '';
+        confirmationText.textContent = `「${name}」${consequence}${fallback}`;
+        confirm.textContent = builtIn ? '隐藏' : '删除';
+        confirm.classList.toggle('danger-action', !builtIn);
+        confirmation.showModal();
+      });
+      container.append(entry.card, control);
+      cards.set(id, { container, input: entry.input, control, name });
+      parent.append(container);
     }
   }
-  addThemes(options, bundled, themeInputs, builtInPreviews);
+  addThemes(options, bundled, themeCards, builtInPreviews, true);
+
+  function setThemeAction({ control, name }: ThemeCard, label: string) {
+    if (!control) return;
+    control.textContent = label;
+    control.setAttribute('aria-label', `${label}「${name}」`);
+  }
+
+  function updateManagement() {
+    for (const [id, entry] of themeCards) {
+      if (!entry.control) continue;
+      const hidden = current.hiddenBuiltIns.includes(id);
+      entry.container.toggleAttribute('data-hidden-theme', hidden);
+      entry.input.disabled = hidden;
+      setThemeAction(entry, hidden ? '恢复' : '隐藏');
+    }
+    for (const entry of importedCards.values()) setThemeAction(entry, '删除');
+  }
+
+  function setManaging(enabled: boolean) {
+    managing = enabled;
+    manage.setAttribute('aria-pressed', String(enabled));
+    themeLists.toggleAttribute('data-managing', enabled);
+  }
 
   function selectedInput() {
-    return themeInputs.get(current.selectedId) ?? importedInputs.get(current.selectedId);
+    return (themeCards.get(current.selectedId) ?? importedCards.get(current.selectedId))?.input;
   }
 
   function showImport(show: boolean) {
     importer.hidden = !show;
     themeLists.hidden = show;
+    manage.hidden = show;
     importToggle.textContent = show ? '返回主题' : '导入壁纸';
     importToggle.setAttribute('aria-expanded', String(show));
     if (show) address.focus();
@@ -287,6 +367,7 @@ export function installPicker(options: ThemeOption[], state: PickerUpdate, bindi
     resolveAddress.disabled = active;
     scan.disabled = active;
     apply.disabled = active || !candidateId;
+    for (const control of themeLists.querySelectorAll<HTMLButtonElement>('.theme-action')) control.disabled = active;
   }
 
   function sync(nextState: PickerUpdate): boolean {
@@ -298,11 +379,14 @@ export function installPicker(options: ThemeOption[], state: PickerUpdate, bindi
     }
     if (nextState.imported) {
       customGrid.replaceChildren();
-      importedInputs.clear();
+      importedCards.clear();
       for (const url of importedPreviews.splice(0)) URL.revokeObjectURL(url);
-      addThemes(nextState.imported, customGrid, importedInputs, importedPreviews);
+      addThemes(nextState.imported, customGrid, importedCards, importedPreviews, false);
       custom.hidden = nextState.imported.length === 0;
     }
+    updateManagement();
+    if (confirmation.open && confirming && (current.hiddenBuiltIns.includes(confirming.id)
+      || (!themeCards.has(confirming.id) && !importedCards.has(confirming.id)))) confirmation.close();
     const selected = selectedInput();
     if (selected) selected.checked = true;
     if (nextState.discovery) {
@@ -317,6 +401,9 @@ export function installPicker(options: ThemeOption[], state: PickerUpdate, bindi
     if (finished || !pending) status.textContent = nextState.error ?? '';
     if (finished?.action === 'import' && !nextState.error && dialog.open) showImport(false);
     busy();
+    if ((finished?.action === 'delete' || finished?.action === 'restore') && dialog.open && !manage.hidden) {
+      manage.focus({ preventScroll: true });
+    }
     return true;
   }
 
@@ -350,7 +437,7 @@ export function installPicker(options: ThemeOption[], state: PickerUpdate, bindi
       event.preventDefault();
       return;
     }
-    if (input.value !== current.selectedId || (current.error && importedInputs.has(input.value))) {
+    if (input.value !== current.selectedId || (current.error && importedCards.has(input.value))) {
       send({ action: 'select', id: input.value }, '正在切换主题…');
     }
   });
@@ -398,12 +485,26 @@ export function installPicker(options: ThemeOption[], state: PickerUpdate, bindi
     trigger.setAttribute('aria-expanded', 'true');
     showImport(!importer.hidden);
   });
+  manage.addEventListener('click', () => setManaging(!managing));
   importToggle.addEventListener('click', () => showImport(importer.hidden));
   close.addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog) dialog.close();
   });
-  dialog.addEventListener('close', () => trigger.setAttribute('aria-expanded', 'false'));
+  dialog.addEventListener('close', () => {
+    trigger.setAttribute('aria-expanded', 'false');
+    setManaging(false);
+  });
+  cancel.addEventListener('click', () => confirmation.close());
+  confirm.addEventListener('click', (event) => {
+    if (!event.isTrusted || !confirming || pending) return;
+    const { id, builtIn } = confirming;
+    confirmation.close();
+    send({ action: 'delete', id }, builtIn ? '正在隐藏主题…' : '正在删除主题…');
+  });
+  confirmation.addEventListener('close', () => {
+    if (!confirmation.open) confirming = undefined;
+  });
 
   function mount(): void {
     if (host.isConnected) return;
@@ -421,6 +522,7 @@ export function installPicker(options: ThemeOption[], state: PickerUpdate, bindi
   global.__antigravitySkinDispose = () => {
     observer.disconnect();
     clearTimeout(pending?.timer);
+    if (confirmation.open) confirmation.close();
     if (dialog.open) dialog.close();
     host.remove();
     for (const url of [...builtInPreviews, ...importedPreviews]) URL.revokeObjectURL(url);

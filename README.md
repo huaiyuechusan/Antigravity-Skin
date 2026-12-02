@@ -83,7 +83,7 @@ Antigravity Skin 在 Antigravity 左侧新增「主题」入口。点选预览�
 3. 在安装器中点击 **打开 Antigravity**，或从 Windows 开始菜单打开 **Antigravity (Skin)**。
 4. 在应用左侧点击 **主题**，选择想使用的皮肤。
 
-更新或卸载时，先从应用菜单退出 Antigravity，然后打开安装器，点击 **安装 / 更新** 或 **卸载**。如果 Antigravity 安装在自定义目录，可以将环境变量 `ANTIGRAVITY_EXE` 设为 `Antigravity.exe` 的完整路径。
+更新或卸载时，先从应用菜单退出 Antigravity，然后打开安装器，点击 **安装 / 更新** 或 **卸载**。安装器会显示安装包版本和当前已安装的版本，便于确认升级结果。如果 Antigravity 安装在自定义目录，可以将环境变量 `ANTIGRAVITY_EXE` 设为 `Antigravity.exe` 的完整路径。
 
 ### 从网页主题库换肤
 

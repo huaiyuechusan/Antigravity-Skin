@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { Login } from '../../components/login';
 import { ReviewForm } from '../../components/review-form';
 import { canReview, currentUser, loginEnabled } from '../../lib/auth.mts';
-import { bundledPreview } from '../../lib/catalog.mts';
 import { moderationQueue } from '../../lib/community.mts';
+import { isPublishedVersion, publishedPreviewUrl } from '../../lib/publication.mts';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: '审核后台', robots: { index: false, follow: false } };
@@ -39,7 +39,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           </div>
           <div className="records">
             {items.filter((item) => item.status === status).map((item) => {
-              const picture = item.status === 'pending' ? `/api/review/${item.id}/preview` : bundledPreview(item.id);
+              const published = isPublishedVersion(item);
+              const picture = item.status === 'pending' ? `/api/review/${item.id}/preview` : published ? publishedPreviewUrl(item.id) : null;
               return (
                 <article key={item.id} className="panel review-card">
                   <div className="review-cover">{picture ? <img src={picture} alt={`${item.name}预览`} loading="lazy" /> : <span>暂无网站预览</span>}</div>
@@ -53,7 +54,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                       {item.reason && <div><dt>备注</dt><dd>{item.reason}</dd></div>}
                     </dl>
                     {item.status === 'approved' && (
-                      <p className="muted small">{picture ? '预览已随当前网站部署。' : 'ZIP 已发布到 GitHub。下次部署后在广场展示。'}</p>
+                      <p className="muted small">{published
+                        ? <Link href={`/gallery/${encodeURIComponent(item.themeId)}`} prefetch={false}>在广场查看</Link>
+                        : '发布附件不可用。'}</p>
                     )}
                     {(item.status === 'pending' || item.status === 'approved') && <ReviewForm id={item.id} status={item.status} />}
                   </div>

@@ -111,6 +111,11 @@ h3 {
   background: var(--sidebar-secondary, color-mix(in srgb, currentColor 10%, transparent));
 }
 
+.action[aria-pressed="true"] {
+  border-color: var(--primary, Highlight);
+  background: var(--sidebar-secondary, color-mix(in srgb, currentColor 10%, transparent));
+}
+
 .action.primary-action {
   background: var(--primary, Highlight);
   color: var(--primary-foreground, HighlightText);
@@ -156,6 +161,64 @@ button:disabled {
 
 [aria-busy="true"] .card {
   cursor: progress;
+}
+
+.managed-card {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+
+.theme-action, :not([data-managing]) > .grid > [data-hidden-theme] {
+  display: none;
+}
+
+[data-managing] .theme-action {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 6px;
+  display: block;
+  min-height: 28px;
+  padding: 3px 8px;
+  background: var(--background, Canvas);
+}
+
+[data-managing] .theme-action:hover:not(:disabled) {
+  border-color: var(--primary, Highlight);
+  background: var(--background, Canvas);
+}
+
+[data-hidden-theme] .card {
+  opacity: .52;
+  cursor: default;
+}
+
+[data-hidden-theme] input {
+  visibility: hidden;
+}
+
+.confirmation {
+  width: min(370px, calc(100vw - 32px));
+  padding: 16px;
+}
+
+.confirmation p {
+  margin: 8px 0 16px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.confirmation .actions {
+  justify-content: flex-end;
+}
+
+.confirmation .danger-action {
+  background: #b42318;
+  color: white;
+}
+
+.confirmation .danger-action:hover:not(:disabled) {
+  background: #941f16;
 }
 
 .card {

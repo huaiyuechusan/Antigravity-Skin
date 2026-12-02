@@ -84,6 +84,36 @@ async function createShortcut(path: string, launcher: string, executable: string
   });
 }
 
+async function stopInstalledProcesses(installed: string): Promise<void> {
+  const command = [
+    "$ErrorActionPreference = 'Stop'",
+    '$session = (Get-Process -Id $PID).SessionId',
+    'if (Get-Process -Name Antigravity -ErrorAction SilentlyContinue | Where-Object SessionId -eq $session) { exit 2 }',
+    '$root = $env:ANTIGRAVITY_SKIN_INSTALLED_ROOT',
+    "$paths = (Join-Path $root 'runtime\\node.exe'), (Join-Path $root 'Launcher.exe')",
+    "$workers = Get-Process -Name 'Launcher','node' -ErrorAction SilentlyContinue | Where-Object { $_.Path -in $paths }",
+    'foreach ($worker in $workers) {',
+    '  try { $worker.Kill() } catch { if (-not $worker.HasExited) { throw } }',
+    '}',
+    '$wait = [Diagnostics.Stopwatch]::StartNew()',
+    'foreach ($worker in $workers) {',
+    '  if (-not $worker.WaitForExit([Math]::Max(0, 3000 - [int]$wait.ElapsedMilliseconds))) { exit 3 }',
+    '}',
+  ].join('\n');
+  try {
+    await exec(powershell, ['-NoProfile', '-NonInteractive', '-Command', command], {
+      windowsHide: true,
+      timeout: 8_000,
+      env: { ...process.env, ANTIGRAVITY_SKIN_INSTALLED_ROOT: installed },
+    });
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 2) {
+      throw new Error('Antigravity 仍在运行。请从应用菜单退出后再试。');
+    }
+    throw new Error('旧版皮肤的后台进程未退出。请关闭 Antigravity Skin 后再试。', { cause: error });
+  }
+}
+
 async function setup(install: boolean, programs: string): Promise<void> {
   const executable = install ? await findAntigravity() : undefined;
   const configHome = join(homedir(), '.gemini', 'config');
@@ -145,9 +175,10 @@ async function setup(install: boolean, programs: string): Promise<void> {
           new URL('assets/', pathToFileURL(`${installed}/`)), new URL('../assets/', import.meta.url),
         );
       }
+      await stopInstalledProcesses(installed);
       await rename(installed, backup).catch((error: NodeJS.ErrnoException) => {
         if (error.code === 'EPERM' || error.code === 'EBUSY' || error.code === 'EACCES') {
-          throw new Error('请从应用菜单退出 Antigravity，然后重新运行安装器。');
+          throw new Error('旧版插件目录仍被占用。请关闭正在使用该目录的程序后再试。');
         }
         throw error;
       });
@@ -197,7 +228,7 @@ try {
   }
   await setup(mode === 'install', programs);
   console.log(mode === 'install'
-    ? '主题插件已安装。若 Antigravity 正在运行，请从应用菜单退出，再打开 Antigravity (Skin)。'
+    ? '主题插件已安装。请先退出仍在运行的 Antigravity，再从安装器或开始菜单打开 Antigravity (Skin)。'
     : '主题插件已卸载。重新打开 Antigravity 后，侧栏入口和应用中的皮肤会移除。');
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));

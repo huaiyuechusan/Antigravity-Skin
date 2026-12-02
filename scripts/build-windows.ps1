@@ -14,6 +14,7 @@ $npmCache = Join-Path $cacheRoot 'npm'
 $desktopTools = Join-Path $toolRoot 'desktop'
 $desktopSource = Join-Path $projectRoot 'desktop'
 $sourceAssets = Join-Path $projectRoot 'assets'
+$projectIcon = Join-Path $projectRoot 'docs\images\project-icon.png'
 $outputRoot = Join-Path $projectRoot 'dist'
 
 . (Join-Path $PSScriptRoot 'project-node.ps1')
@@ -144,6 +145,53 @@ function New-ThemePreview($artPath, $previewPath) {
     }
 }
 
+function New-PluginLogo($iconPath, $logoPath) {
+    if (-not (Test-Path -LiteralPath $iconPath)) {
+        throw 'The project icon is missing.'
+    }
+    $image = [Drawing.Image]::FromFile($iconPath)
+    try {
+        if ($image.Width -lt 128 -or $image.Height -lt 128) {
+            throw 'The project icon must be at least 128x128 pixels.'
+        }
+        $size = 256
+        $scale = [Math]::Min($size / [double]$image.Width, $size / [double]$image.Height)
+        $width = [Math]::Max(1, [int][Math]::Round($image.Width * $scale))
+        $height = [Math]::Max(1, [int][Math]::Round($image.Height * $scale))
+        $x = [int][Math]::Floor(($size - $width) / 2)
+        $y = [int][Math]::Floor(($size - $height) / 2)
+        $logo = [Drawing.Bitmap]::new($size, $size, [Drawing.Imaging.PixelFormat]::Format32bppArgb)
+        try {
+            $graphics = [Drawing.Graphics]::FromImage($logo)
+            $attributes = [Drawing.Imaging.ImageAttributes]::new()
+            try {
+                $graphics.Clear([Drawing.Color]::Transparent)
+                $graphics.CompositingMode = [Drawing.Drawing2D.CompositingMode]::SourceCopy
+                $graphics.CompositingQuality = [Drawing.Drawing2D.CompositingQuality]::HighQuality
+                $graphics.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+                $graphics.SmoothingMode = [Drawing.Drawing2D.SmoothingMode]::HighQuality
+                $graphics.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+                $attributes.SetWrapMode([Drawing.Drawing2D.WrapMode]::TileFlipXY)
+                $graphics.DrawImage(
+                    $image,
+                    [Drawing.Rectangle]::new($x, $y, $width, $height),
+                    0, 0, $image.Width, $image.Height,
+                    [Drawing.GraphicsUnit]::Pixel,
+                    $attributes
+                )
+            } finally {
+                $attributes.Dispose()
+                $graphics.Dispose()
+            }
+            $logo.Save($logoPath, [Drawing.Imaging.ImageFormat]::Png)
+        } finally {
+            $logo.Dispose()
+        }
+    } finally {
+        $image.Dispose()
+    }
+}
+
 New-Item -ItemType Directory -Force -Path $downloadRoot, $npmCache, $tempRoot, $desktopTools, $outputRoot | Out-Null
 $savedTemp = $env:TEMP
 $savedTmp = $env:TMP
@@ -192,6 +240,7 @@ try {
     foreach ($fileName in @('gallery.css', 'picker.css', 'workspace.css')) {
         Copy-Item -LiteralPath (Join-Path $sourceAssets $fileName) -Destination $stagedAssets
     }
+    New-PluginLogo $projectIcon (Join-Path $stagedAssets 'logo.png')
     $entries = Get-Content -LiteralPath (Join-Path $sourceAssets 'catalog.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     $catalog = @($entries | Where-Object { $_.builtIn -eq $true })
     if ($catalog.Count -ne 12 -or @($catalog.id | Sort-Object -Unique).Count -ne 12 -or $catalog.id -notcontains 'deepseek') {
@@ -228,11 +277,12 @@ try {
     [IO.File]::WriteAllText((Join-Path $stagedPlugin 'community.json'), $community, [Text.UTF8Encoding]::new($false))
 
     $version = (Get-Content -LiteralPath (Join-Path $desktopSource 'package.json') -Raw | ConvertFrom-Json).version
-    $manifest = @{
+    $manifest = [ordered]@{
         name = 'antigravity-skin'
         displayName = 'Antigravity Skin'
         version = $version
         description = 'Switch themes from the Antigravity sidebar.'
+        logo = 'assets/logo.png'
     } | ConvertTo-Json
     [IO.File]::WriteAllText((Join-Path $stagedPlugin 'plugin.json'), $manifest, [Text.UTF8Encoding]::new($false))
 

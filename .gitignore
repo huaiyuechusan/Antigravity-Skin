@@ -3,6 +3,7 @@
 /dist/
 node_modules/
 /web/.next/
+/web/.next-local/
 /web/next-env.d.ts
 /web/generated/
 /web/public/gallery-art/

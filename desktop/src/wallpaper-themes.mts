@@ -57,7 +57,10 @@ export async function saveWallpaper(
 }
 
 export async function removeWallpaperRecord(id: string, directory = wallpaperData): Promise<void> {
-  await unlink(join(directory, `${id}.json`));
+  if (!/^wallpaper-[a-f0-9]{32}$/.test(id)) throw new Error('壁纸标识无效。');
+  await unlink(join(directory, `${id}.json`)).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== 'ENOENT') throw error;
+  });
   await unlink(join(directory, `${id}.jpg`)).catch(() => undefined);
 }
 

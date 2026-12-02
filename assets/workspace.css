@@ -1,11 +1,112 @@
 body.theme-standalone {
   --skin-workspace-opacity: 100%;
+  --skin-workspace-bubble-opacity: 100%;
+  --skin-workspace-response-opacity: 100%;
   --skin-workspace-outline: color-mix(in srgb, var(--foreground) 12%, transparent);
+  --glass-highlight: light-dark(rgb(255 255 255 / 0.65), rgb(255 255 255 / 0.1));
+  --onyx-frame: var(--muted);
+  --onyx-well: light-dark(
+    color-mix(in srgb, var(--foreground) 8%, var(--background)),
+    color-mix(in srgb, #000 30%, var(--background))
+  );
+  --onyx-raised: var(--card);
+  --onyx-selected: color-mix(in srgb, var(--sidebar) 86%, var(--primary));
+  --onyx-key: light-dark(
+    color-mix(in srgb, var(--card) 92%, #fff),
+    var(--secondary)
+  );
+  --scrim: light-dark(rgb(10 10 12 / 0.28), rgb(0 0 0 / 0.64));
+  --glass-shadow: light-dark(
+    0 14px 34px -10px rgb(10 10 12 / 0.08),
+    0 20px 44px -12px rgb(0 0 0 / 0.45)
+  );
+  --nux-chip-shadow: light-dark(
+    0 4px 12px -4px rgb(16 24 40 / 0.16),
+    0 4px 12px -4px rgb(0 0 0 / 0.5)
+  );
+}
+
+body.theme-standalone .agy-inset-shell {
+  --card-edge: light-dark(rgb(0 0 0 / 0.12), rgb(255 255 255 / 0.1));
+  --sash-line: light-dark(rgb(0 0 0 / 0.085), rgb(255 255 255 / 0.22));
+  --sash-glow: light-dark(rgb(0 0 0 / 0.02), rgb(255 255 255 / 0.05));
+}
+
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
+  #root .agy-inset-shell {
+  --card-gap: 0px;
+  --card-radius: 0px;
+}
+
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
+  #root .agy-sheet[data-sheet-inset] [data-main-content-body]::after {
+  box-shadow: none;
+}
+
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
+  #root .agy-inset-shell :is(
+    div:has(> [data-testid="toggle-aux-sidebar"]),
+    div:has(> [data-testid="toggle-maximize-pane"]),
+    [data-testid="right-cluster-fade"],
+    [data-testid="window-controls-reserve"]
+  ) {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
+  #root .agy-sheet[data-sheet-inset]
+  .browser-hole-opaque:has(> [data-main-content-body]):not(:has(
+    [data-testid="conversation-view"],
+    [data-testid="agent-input-box"],
+    [data-testid="home-greeting"],
+    .agy-home,
+    .onboarding-shell
+  )) {
+  background-color: var(--background) !important;
+}
+
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"]))):has(
+  .agy-sheet[data-sheet-inset] [data-main-content-body]
+):not(:has(
+  .agy-sheet[data-sheet-inset] [data-main-content-body] :is(
+    [data-testid="conversation-view"],
+    [data-testid="agent-input-box"],
+    [data-testid="home-greeting"],
+    .agy-home,
+    .onboarding-shell
+  )
+)) [role="navigation"][aria-label="Sidebar"] {
+  border-radius: 0;
+}
+
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"]))):has(
+  .agy-sheet[data-sheet-inset] [data-main-content-body]
+):not(:has(
+  .agy-sheet[data-sheet-inset] [data-main-content-body] :is(
+    [data-testid="conversation-view"],
+    [data-testid="agent-input-box"],
+    [data-testid="home-greeting"],
+    .agy-home,
+    .onboarding-shell
+  )
+)) #root .agy-inset-shell > [data-split-root] > [data-split-sash] {
+  background-color: var(--background);
+}
+
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
+  #root .agy-sheet[data-sheet-inset]:is([data-side-panel-docked], [data-side-panel-maximized])
+  [data-side-panel-strip] {
+  background-color: var(--background);
+  border-bottom-color: var(--border);
 }
 
 body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"]))) {
   --skin-workspace-opacity: 78%;
+  --skin-workspace-bubble-opacity: 88%;
+  --skin-workspace-response-opacity: 92%;
   --skin-workspace-blur: blur(10px);
+  --skin-workspace-response-blur: blur(18px) saturate(125%);
 }
 
 body.theme-standalone [data-testid="conversation-list-sidebar"]
@@ -58,19 +159,89 @@ body.theme-standalone [data-testid="conversation-view"] .agy-user-bubble-frame {
 }
 
 body.theme-standalone [data-testid="conversation-view"] [data-testid="user-message-bubble"].agy-user-bubble {
-  --skin-user-bubble: color-mix(in srgb, var(--card) 94%, var(--primary));
-  background-color: rgb(from var(--skin-user-bubble) r g b / var(--skin-workspace-opacity));
+  --skin-user-bubble: color-mix(in srgb, var(--skin-reply-bg, var(--card)) 93%, var(--primary));
+  background-color: rgb(from var(--skin-user-bubble) r g b / var(--skin-workspace-bubble-opacity));
   border-radius: 15px;
-  box-shadow: inset 0 0 0 1px var(--skin-workspace-outline);
-  backdrop-filter: var(--skin-workspace-blur, none);
+  box-shadow:
+    inset 0 0 0 1px var(--skin-workspace-outline),
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.08));
+  backdrop-filter: var(--skin-workspace-response-blur, none);
+  -webkit-backdrop-filter: var(--skin-workspace-response-blur, none);
 }
 
 body.theme-standalone [data-testid="conversation-view"] [data-testid="agent-response"]:has(
   > :is([data-step-list], [data-step-rows], [data-testid="turn-cards-container"]):not(:empty)
 ) {
-  background-color: rgb(from var(--editor) r g b / var(--skin-workspace-opacity));
+  background-color: rgb(from var(--skin-reply-bg, var(--editor)) r g b / var(--skin-workspace-response-opacity));
   border-radius: 14px;
-  box-shadow: inset 0 0 0 1px var(--skin-workspace-outline);
+  box-shadow:
+    inset 0 0 0 1px var(--skin-workspace-outline),
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.08)),
+    0 14px 32px -14px light-dark(rgb(10 10 12 / 0.14), rgb(0 0 0 / 0.5));
   padding: 6px clamp(4px, 0.6vw, 10px);
-  backdrop-filter: var(--skin-workspace-blur, none);
+  backdrop-filter: var(--skin-workspace-response-blur, none);
+  -webkit-backdrop-filter: var(--skin-workspace-response-blur, none);
+}
+
+body.theme-standalone [data-slot="toggle-group"],
+body.theme-standalone[data-agy-theme] [data-slot="toggle-group"],
+body.theme-standalone.dark[data-agy-theme] [data-slot="toggle-group"] {
+  background-color: var(--onyx-well);
+  border-color: var(--skin-workspace-outline);
+  box-shadow: inset 0 1px 2px light-dark(rgb(10 10 12 / 0.04), rgb(0 0 0 / 0.28));
+}
+
+body.theme-standalone [data-slot="toggle-group"] > button[data-pressed],
+body.theme-standalone[data-agy-theme] [data-slot="toggle-group"] > button[data-pressed],
+body.theme-standalone.dark[data-agy-theme] [data-slot="toggle-group"] > button[data-pressed] {
+  background-color: var(--onyx-key);
+  color: var(--foreground);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 0 0 0.5px light-dark(rgb(10 10 12 / 0.08), rgb(0 0 0 / 0.55)),
+    0 1px 2px light-dark(rgb(10 10 12 / 0.06), rgb(0 0 0 / 0.28)),
+    0 3px 8px -2px light-dark(rgb(10 10 12 / 0.05), rgb(0 0 0 / 0.22));
+}
+
+body.theme-standalone[data-agy-theme] .surface-composer,
+body.theme-standalone.dark[data-agy-theme] .surface-composer {
+  box-shadow:
+    inset 0 1px 2px light-dark(rgb(10 10 12 / 0.02), rgb(0 0 0 / 0.275)),
+    0 0 0 4px var(--onyx-frame),
+    0 0 0 5px light-dark(rgb(10 10 12 / 0.065), rgb(255 255 255 / 0.065)),
+    0 14px 36px -12px light-dark(rgb(10 10 12 / 0.08), rgb(0 0 0 / 0.36));
+}
+
+body.theme-standalone[data-agy-theme] .surface-composer > .surface-composer-card,
+body.theme-standalone.dark[data-agy-theme] .surface-composer > .surface-composer-card {
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 0 0 1px light-dark(rgb(10 10 12 / 0.06), rgb(255 255 255 / 0.075)),
+    0 3px 10px -2px light-dark(rgb(10 10 12 / 0.04), rgb(0 0 0 / 0.275)),
+    0 1px 3px light-dark(rgb(10 10 12 / 0.025), rgb(0 0 0 / 0.225));
+}
+
+body.theme-standalone[data-agy-theme] .surface-composer:focus-within > .surface-composer-card,
+body.theme-standalone.dark[data-agy-theme] .surface-composer:focus-within > .surface-composer-card {
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 0 0 1px light-dark(rgb(10 10 12 / 0.09), rgb(255 255 255 / 0.105)),
+    0 6px 16px -3px light-dark(rgb(10 10 12 / 0.05), rgb(0 0 0 / 0.325)),
+    0 2px 4px light-dark(rgb(10 10 12 / 0.03), rgb(0 0 0 / 0.25));
+}
+
+body.theme-standalone[data-agy-theme] .agy-sidebar-raised,
+body.theme-standalone.dark[data-agy-theme] .agy-sidebar-raised {
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 0 0 1px var(--skin-workspace-outline),
+    0 1px 2px light-dark(rgb(10 10 12 / 0.06), rgb(0 0 0 / 0.3));
+}
+
+body.theme-standalone[data-agy-theme] .agy-sidebar-raised:hover,
+body.theme-standalone.dark[data-agy-theme] .agy-sidebar-raised:hover {
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 0 0 1px color-mix(in srgb, var(--foreground) 18%, transparent),
+    0 1px 3px light-dark(rgb(10 10 12 / 0.1), rgb(0 0 0 / 0.4));
 }

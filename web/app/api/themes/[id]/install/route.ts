@@ -1,5 +1,6 @@
-import { downloadDescriptor, libraryDescriptor } from '../../../../../lib/catalog.mts';
+import { libraryDescriptor } from '../../../../../lib/catalog.mts';
 import { errorResponse, HttpError } from '../../../../../lib/http.mts';
+import { downloadDescriptor } from '../../../../../lib/publication.mts';
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {

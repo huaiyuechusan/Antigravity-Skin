@@ -5,7 +5,8 @@ import {
 } from '../../desktop/src/theme-package.mts';
 import { getDb } from './db.mts';
 import { HttpError } from './http.mts';
-import { publishZip } from './releases.mts';
+import { findPublishedVersion } from './publication.mts';
+import { publishZip, releasedPackage } from './releases.mts';
 import { reviewLog, themes, versions } from './schema.mts';
 import { deleteSubmission, readSubmission, saveSubmission } from './uploads.mts';
 
@@ -92,6 +93,12 @@ export async function moderationQueue() {
     .orderBy(sql`${versions.status} = 'pending' desc`, desc(versions.createdAt)).limit(250);
 }
 
+async function renderPreview(bytes: Buffer) {
+  const { wallpaper } = await readThemePackage(bytes);
+  return sharp(wallpaper, { limitInputPixels: 2560 ** 2 }).rotate()
+    .resize({ width: 960, height: 640, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 81 }).toBuffer();
+}
+
 export async function pendingPreview(id: string) {
   if (!versionIdPattern.test(id)) throw new HttpError(404, '待审主题不存在。');
   const [record] = await getDb().select().from(versions).where(and(eq(versions.id, id), eq(versions.status, 'pending')));
@@ -100,9 +107,29 @@ export async function pendingPreview(id: string) {
   if (record.bytes !== bytes.length || record.sha256 !== await themeSha256(bytes)) {
     throw new HttpError(409, '待审 ZIP 和投稿记录的校验值不一致。');
   }
-  const { wallpaper } = await readThemePackage(bytes);
-  return sharp(wallpaper).resize({ width: 960, height: 640, fit: 'inside', withoutEnlargement: true }).rotate()
-    .jpeg({ quality: 81 }).toBuffer();
+  return renderPreview(bytes);
+}
+
+const maxCachedPreviews = 32;
+const publishedPreviews = new Map<string, Promise<Buffer>>();
+
+export async function publishedPreview(id: string) {
+  const version = await findPublishedVersion(id);
+  if (!version) throw new HttpError(404, '此版本尚未发布或已下架。');
+  const key = `${version.id}:${version.sha256}`;
+  const cached = publishedPreviews.get(key);
+  if (cached) return cached;
+
+  const image = releasedPackage(version.assetUrl, version.bytes, version.sha256).then(renderPreview).catch(() => {
+    if (publishedPreviews.get(key) === image) publishedPreviews.delete(key);
+    throw new HttpError(502, '主题预览暂时无法加载。');
+  });
+  publishedPreviews.set(key, image);
+  if (publishedPreviews.size > maxCachedPreviews) {
+    const oldest = publishedPreviews.keys().next();
+    if (!oldest.done) publishedPreviews.delete(oldest.value);
+  }
+  return image;
 }
 
 export async function reviewVersion(id: string, reviewer: string, decision: unknown, reason: unknown) {
@@ -151,7 +178,7 @@ export async function reviewVersion(id: string, reviewer: string, decision: unkn
       await response.body?.cancel();
       if (!response.ok) throw new Error();
     } catch {
-      console.warn('Community site deploy hook failed. Redeploy to refresh bundled previews.');
+      console.warn('Community site deploy hook failed.');
     }
   }
   return result.status;

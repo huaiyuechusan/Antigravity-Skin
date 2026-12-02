@@ -2,8 +2,8 @@ import { headers } from 'next/headers';
 import Link from 'next/link';
 import { Login, Logout } from '../../components/login';
 import { currentUser, loginEnabled } from '../../lib/auth.mts';
-import { bundledPreview } from '../../lib/catalog.mts';
 import { authorVersions } from '../../lib/community.mts';
+import { isPublishedVersion } from '../../lib/publication.mts';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: '我的投稿' };
@@ -35,7 +35,7 @@ export default async function AccountPage() {
                     {item.reason && <p className="record-reason">{item.reason}</p>}
                   </div>
                   <div className="record-actions">
-                    <span className={`status ${item.status}`}>{item.status === 'approved' && !bundledPreview(item.id) ? '已通过 · 等待网站更新' : status[item.status]}</span>
+                    <span className={`status ${item.status}`}>{item.status === 'approved' && !isPublishedVersion(item) ? '已通过 · 发布附件不可用' : status[item.status]}</span>
                     {item.status !== 'pending' && <Link className="button secondary compact" href={`/studio?theme=${item.themeId}`}>编辑并提交新版本</Link>}
                   </div>
                 </article>

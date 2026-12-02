@@ -4,10 +4,37 @@ body.theme-standalone {
   --skin-shell-border: color-mix(in srgb, var(--skin-line) 70%, var(--skin-shell));
   --skin-composer: color-mix(in srgb, var(--skin-panel-alt) 34%, var(--skin-shell));
   --skin-glass: color-mix(in srgb, var(--skin-composer) 93%, transparent);
-  --skin-message: color-mix(in srgb, var(--skin-paper) 96%, transparent);
+  --skin-reply-bg: light-dark(
+    var(--skin-paper),
+    color-mix(in srgb, var(--skin-base) 68%, #090a0d)
+  );
+  --skin-message: light-dark(
+    color-mix(in srgb, var(--skin-reply-bg) 94%, transparent),
+    color-mix(in srgb, var(--skin-reply-bg) 92%, transparent)
+  );
   --skin-popover: color-mix(in srgb, var(--skin-shell) 68%, transparent);
   --skin-action: color-mix(in srgb, var(--skin-accent) 80%, var(--skin-ink));
   --skin-action-text: var(--skin-contrast);
+  --skin-inline-code-fg: light-dark(
+    color-mix(in srgb, var(--skin-ink) 84%, var(--skin-highlight)),
+    color-mix(in srgb, var(--skin-ink) 88%, var(--skin-highlight))
+  );
+  --skin-inline-code-bg: light-dark(
+    color-mix(in srgb, var(--skin-ink) 7%, var(--skin-reply-bg)),
+    color-mix(in srgb, var(--skin-ink) 11%, var(--skin-reply-bg))
+  );
+  --skin-inline-code-border: light-dark(
+    color-mix(in srgb, var(--skin-ink) 12%, transparent),
+    color-mix(in srgb, var(--skin-ink) 14%, transparent)
+  );
+  --skin-selection-bg: light-dark(
+    oklch(from var(--skin-accent) 0.81 min(c * 0.75, 0.10) h),
+    oklch(from var(--skin-accent) 0.45 min(c * 0.68, 0.088) h)
+  );
+  --skin-selection-fg: light-dark(
+    color-mix(in srgb, var(--skin-ink) 72%, #0e1218),
+    #ffffff
+  );
   --skin-default-wash: linear-gradient(103deg,
     color-mix(in srgb, var(--skin-base) 32%, transparent),
     color-mix(in srgb, var(--skin-base) 18%, transparent) 44%,
@@ -32,10 +59,15 @@ body.theme-standalone {
   --card-border: var(--skin-shell-border);
   --border: var(--skin-shell-border);
   --shell: var(--skin-paper);
+  --content: var(--background);
   --glass: var(--skin-glass);
   --glass-background: var(--skin-glass);
   --glass-border: var(--skin-shell-border);
-  --code-foreground: var(--skin-ink);
+  --code-foreground: var(--skin-inline-code-fg);
+  --code-background: var(--skin-inline-code-bg);
+  --tw-prose-code: var(--code-foreground);
+  --selection-background: var(--skin-selection-bg);
+  --selection-foreground: var(--skin-selection-fg);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-editor: var(--editor);
@@ -56,7 +88,10 @@ body.theme-standalone {
   --color-border: var(--border);
   --color-link: var(--link);
   --color-placeholder: var(--placeholder);
-  --color-selection-background: color-mix(in srgb, var(--skin-accent-alt) 32%, var(--skin-paper));
+  --color-code-foreground: var(--code-foreground);
+  --color-code-background: var(--code-background);
+  --color-selection-background: var(--skin-selection-bg);
+  --color-selection-foreground: var(--skin-selection-fg);
   color: var(--foreground) !important;
   background: var(--skin-wash, var(--skin-default-wash)) fixed,
     var(--skin-wallpaper, none) var(--skin-focus-x) var(--skin-focus-y) / cover no-repeat fixed,
@@ -177,8 +212,11 @@ body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false
 body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"]))) :is(
   [data-testid="title-menu-bar"],
   [data-testid="window-controls"]
-) {
+),
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
+  #root .agy-shell div:has(> [data-testid="title-menu-bar"]):not(:has([data-testid="legacy-window-controls-reserve"])) {
   background-color: transparent !important;
+  border-bottom: 0 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
@@ -273,14 +311,14 @@ body.theme-standalone [data-testid="conversation-view"] [data-testid="agent-resp
   > :is([data-step-list], [data-step-rows], [data-testid="turn-cards-container"])
 )) {
   background-color: var(--skin-message) !important;
-  backdrop-filter: blur(12px) saturate(135%) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(135%) !important;
+  backdrop-filter: blur(18px) saturate(125%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(125%) !important;
   border: 0 !important;
   border-radius: 14px !important;
   padding: 0 16px !important;
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--skin-shell-border) 55%, transparent),
-    inset 0 1px 0 color-mix(in srgb, #ffffff 14%, transparent) !important;
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.08)) !important;
 }
 
 /* 只有出现真正可见的正文/文件变更卡/Artifact 卡片时，才补上上下 12px 呼吸内边距与外投影
@@ -352,11 +390,43 @@ body.theme-standalone [data-testid="conversation-view"]
   filter: drop-shadow(0 1px 3px color-mix(in srgb, var(--skin-base) 58%, transparent));
 }
 
-/* 对话内代码块：保持 72% 稍厚半透底，保证长看代码清晰不累眼 */
+/* 文本选中态：柔和护眼主题色底 + 强制高对比文字，确保行内代码与弱化文本选中后清晰可读 */
+body.theme-standalone ::selection {
+  background-color: var(--skin-selection-bg) !important;
+  color: var(--skin-selection-fg) !important;
+  text-shadow: none !important;
+}
+
+/* 对话内行内代码：高对比清晰前景 + 轻盈微透底与零占位内描边，不影响 pre 代码块语法高亮 */
+body.theme-standalone [data-testid="conversation-view"] :is(
+  [data-testid="agent-response"],
+  [data-testid="user-input-step"]
+) code:not(pre, pre *) {
+  color: var(--code-foreground) !important;
+  background-color: var(--code-background) !important;
+  box-shadow: inset 0 0 0 1px var(--skin-inline-code-border) !important;
+}
+
+body.theme-standalone [data-testid="conversation-view"] :is(
+  [data-testid="agent-response"],
+  [data-testid="user-input-step"]
+) a code:not(pre, pre *) {
+  color: var(--link) !important;
+}
+
+/* 对话内代码块：保持清晰深/浅底与细腻描边，保证长看代码清晰不累眼；仅修正 code 基准前景色，保留子 span 语法高亮 */
 body.theme-standalone [data-testid="conversation-view"] pre {
-  background-color: color-mix(in srgb, var(--skin-base) 72%, transparent) !important;
-  border: 1px solid color-mix(in srgb, var(--skin-shell-border) 55%, transparent) !important;
+  background-color: light-dark(
+    color-mix(in srgb, var(--skin-base) 76%, transparent),
+    color-mix(in srgb, #08090c 82%, var(--skin-base))
+  ) !important;
+  color: var(--code-foreground);
+  border: 1px solid color-mix(in srgb, var(--skin-shell-border) 58%, transparent) !important;
   border-radius: 10px !important;
+}
+
+body.theme-standalone [data-testid="conversation-view"] pre code {
+  color: var(--code-foreground) !important;
 }
 
 /* 下拉菜单 / 右键菜单 / 弹窗：统一烟熏毛玻璃材质（跳过空菜单壳） */

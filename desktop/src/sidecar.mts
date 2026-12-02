@@ -9,7 +9,7 @@ import {
 import {
   installedVersion, loadCommunityThemes, readCommunityVersion, saveCommunityVersion, type CommunityVersion,
 } from './community-theme.mjs';
-import { readSelection, saveSelection } from './preferences.mjs';
+import { readHiddenBuiltIns, readSelection, saveHiddenBuiltIns, saveSelection } from './preferences.mjs';
 import { defaultTheme, loadCatalog, loadTheme, loadWallpaperTheme, startupAppearance, type ActiveTheme, type ThemeOption } from './theme-assets.mjs';
 import type { PickerRequest, PickerState, WallpaperDiscovery, WallpaperOption } from './theme-picker.mjs';
 import { ThemeSession } from './theme.mjs';
@@ -29,10 +29,11 @@ function claimSession(queue: ThemeApplication[]): Promise<Server | undefined> {
 }
 
 async function readThemes() {
-  const [catalog, saved, imported, community] = await Promise.all([
-    loadCatalog(), readSelection(), loadWallpapers(), loadCommunityThemes(),
+  const [catalog, selection, imported, community, hiddenBuiltIns] = await Promise.all([
+    loadCatalog(), readSelection(), loadWallpapers(), loadCommunityThemes(), readHiddenBuiltIns(),
   ]);
-  return { catalog, saved, imported, community };
+  const saved = selection && catalog.has(selection) && hiddenBuiltIns.includes(selection) ? undefined : selection;
+  return { catalog, saved, imported, community, hiddenBuiltIns };
 }
 
 function themeError(error: unknown, fallback: string): string {
@@ -49,7 +50,7 @@ export async function runSession(
   onReady?: () => void,
   applications: ThemeApplication[] = [],
 ): Promise<void> {
-  const [{ catalog, saved, imported, community }, pickerCss] = await Promise.all([
+  const [{ catalog, saved, imported, community, hiddenBuiltIns }, pickerCss] = await Promise.all([
     themes ?? readThemes(),
     readFile(new URL('../assets/picker.css', import.meta.url), 'utf8'),
   ]);
@@ -73,7 +74,7 @@ export async function runSession(
 
   function importedOptions(nextTheme?: ThemeOption) {
     const themes = [...community.values()].filter(({ id }) => !catalog.has(id) && id !== nextTheme?.id).map(option);
-    if (nextTheme) themes.push(option(nextTheme));
+    if (nextTheme && !catalog.has(nextTheme.id)) themes.push(option(nextTheme));
     return [...themes, ...[...imported.values()].map((record) => importedOption(record, palette(record.paletteId)?.accent))];
   }
 
@@ -88,7 +89,7 @@ export async function runSession(
     return loadWallpaperTheme(record.wallpaper.id, palette(record.paletteId), grant?.media, record.cover?.data);
   }
 
-  let state: PickerState = { selectedId: defaultTheme.id, imported: importedOptions() };
+  let state: PickerState = { selectedId: defaultTheme.id, hiddenBuiltIns, imported: importedOptions() };
 
   async function discover(items: Wallpaper[], source: WallpaperDiscovery['source'], skipped?: number) {
     const nextPreviews = new Map<string, MediaGrant>();
@@ -113,6 +114,7 @@ export async function runSession(
   }
 
   async function select(id: string, candidate?: Wallpaper) {
+    if (catalog.has(id) && state.hiddenBuiltIns.includes(id)) throw new Error('该主题已隐藏。');
     const previousRecord = imported.get(id);
     const record = candidate ? {
       wallpaper: candidate,
@@ -149,6 +151,52 @@ export async function runSession(
       }
       throw error;
     }
+  }
+
+  async function restoreBuiltIn(id: string) {
+    if (!catalog.has(id) || !state.hiddenBuiltIns.includes(id)) return;
+    const visible = state.hiddenBuiltIns.filter((hidden) => hidden !== id);
+    await saveHiddenBuiltIns(visible);
+    state = { ...state, hiddenBuiltIns: visible };
+  }
+
+  function resetActiveTheme() {
+    activeGrant?.release();
+    activeGrant = undefined;
+    active = undefined;
+    state = { ...state, selectedId: defaultTheme.id };
+  }
+
+  async function deleteTheme(id: string) {
+    const builtIn = catalog.has(id);
+    const wallpaper = imported.get(id);
+    if (id === defaultTheme.id || (!builtIn && !wallpaper && !community.has(id))) {
+      throw new Error('该主题无法删除。');
+    }
+    if (builtIn && state.hiddenBuiltIns.includes(id)) return;
+
+    const reset = state.selectedId === id;
+    const hidden = builtIn ? [...state.hiddenBuiltIns, id] : state.hiddenBuiltIns;
+    const selectedWallpaper = imported.get(state.selectedId);
+    const nextActive = !builtIn && !wallpaper && selectedWallpaper?.paletteId === id
+      ? await loadWallpaperTheme(selectedWallpaper.wallpaper.id, undefined, active?.media, selectedWallpaper.cover?.data)
+      : active;
+    // Save a valid selection before removing the active entry from disk.
+    if (reset) await saveSelection(defaultTheme.id);
+    try {
+      if (builtIn) await saveHiddenBuiltIns(hidden);
+      else if (wallpaper) await removeWallpaperRecord(id);
+      else await saveCommunityVersion(id);
+    } catch (error) {
+      if (reset) await saveSelection(id).catch(resetActiveTheme);
+      throw error;
+    }
+
+    if (reset) resetActiveTheme();
+    else active = nextActive;
+    if (wallpaper) imported.delete(id);
+    else if (!builtIn) community.delete(id);
+    state = { ...state, hiddenBuiltIns: hidden, imported: builtIn ? state.imported : importedOptions() };
   }
 
   async function applyCommunity(version: CommunityVersion) {
@@ -217,11 +265,19 @@ export async function runSession(
             const wallpaper = candidates.get(request.id);
             if (!wallpaper) throw new Error('该壁纸已不在搜索结果中，请重新选择。');
             await select(request.id, wallpaper);
+          } else if (request.action === 'delete') {
+            await deleteTheme(request.id);
+          } else if (request.action === 'restore') {
+            await restoreBuiltIn(request.id);
           } else {
             await select(request.id);
           }
         } catch (error) {
-          state = { ...state, error: themeError(error, '无法完成壁纸操作。') };
+          const managing = request.action === 'delete' || request.action === 'restore';
+          const message = managing && error instanceof Error && 'code' in error
+            ? '无法保存主题更改，请检查插件数据目录的权限。'
+            : themeError(error, '无法完成主题操作。');
+          state = { ...state, error: message };
         }
         state = { ...state, receipt: request.ticket };
       }
@@ -231,6 +287,7 @@ export async function runSession(
         applications.shift();
         try {
           if (pending.expires <= Date.now()) throw new Error('等待 Antigravity 就绪超时。');
+          await restoreBuiltIn(pending.id);
           if (pending.digest) await applyCommunity({ id: pending.id, digest: pending.digest });
           else if (catalog.has(pending.id) || pending.id === defaultTheme.id) await select(pending.id);
           else throw new Error('客户端没有这套内置主题。请更新 Antigravity Skin。');
