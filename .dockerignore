@@ -1,0 +1,37 @@
+# Version control & local tooling
+.git
+.gitignore
+.build-env
+dist
+deploy
+scripts
+windows
+desktop/**
+!desktop/src/theme-package.mts
+!desktop/src/library-release.mts
+
+# Local secrets & notes (never bake into image)
+*.env
+.env*
+**/.env
+**/.env.*
+!web/.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+新建 文本文档.txt
+
+# Exclude local wallpapers, screenshots, and generated art
+assets/**
+!assets/catalog.json
+docs/**
+!docs/images/project-icon.png
+
+# Exclude local web build artifacts & dependencies
+web/node_modules
+web/.next
+web/.next-local
+web/generated
+web/public/gallery-art
+web/next-env.d.ts

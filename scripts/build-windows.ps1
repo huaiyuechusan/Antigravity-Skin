@@ -19,6 +19,10 @@ $outputRoot = Join-Path $projectRoot 'dist'
 
 . (Join-Path $PSScriptRoot 'project-node.ps1')
 
+if (-not $PSBoundParameters.ContainsKey('CommunityOrigin') -and -not $CommunityOrigin) {
+    $CommunityOrigin = 'https://skin.aigpt4.top'
+}
+
 if ($CommunityOrigin) {
     $origin = $null
     if (-not [Uri]::TryCreate($CommunityOrigin, [UriKind]::Absolute, [ref]$origin) -or
@@ -248,6 +252,9 @@ try {
     }
     $catalogJson = ConvertTo-Json -InputObject $catalog -Depth 8
     [IO.File]::WriteAllText((Join-Path $stagedAssets 'catalog.json'), $catalogJson, [Text.UTF8Encoding]::new($false))
+    $library = @($entries | Where-Object { $_.builtIn -ne $true })
+    $libraryJson = ConvertTo-Json -InputObject $library -Depth 8
+    [IO.File]::WriteAllText((Join-Path $stagedAssets 'library-catalog.json'), $libraryJson, [Text.UTF8Encoding]::new($false))
     foreach ($theme in $catalog) {
         $directory = if ($theme.directory) { $theme.directory } else { $theme.id }
         if ($directory -cnotmatch '^[a-z0-9][a-z0-9._-]{0,63}$' -or $theme.image -cnotmatch '^background\.(jpg|png|webp)$') {

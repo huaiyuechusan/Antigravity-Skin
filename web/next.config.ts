@@ -4,12 +4,15 @@ import { galleryTarget } from './lib/gallery-paths.mts';
 
 const target = galleryTarget();
 const manifest = `./generated/${target}/gallery.json`;
+const workspaceRoot = fileURLToPath(new URL('../', import.meta.url));
 
 const config: NextConfig = {
+  output: 'standalone',
+  outputFileTracingRoot: workspaceRoot,
   poweredByHeader: false,
   distDir: target === 'local' ? '.next-local' : '.next',
   turbopack: {
-    root: fileURLToPath(new URL('../', import.meta.url)),
+    root: workspaceRoot,
     resolveAlias: { '@gallery/manifest': manifest },
   },
   outputFileTracingExcludes: target === 'public'

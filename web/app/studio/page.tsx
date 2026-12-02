@@ -1,7 +1,7 @@
 import { headers } from 'next/headers';
 import { Studio } from '../../components/studio';
 import { currentUser, loginEnabled } from '../../lib/auth.mts';
-import { legacyThemes } from '../../lib/catalog.mts';
+import { availableLegacyThemes } from '../../lib/catalog.mts';
 import { authorVersions } from '../../lib/community.mts';
 import type { DraftInfo } from '../../lib/studio.mts';
 
@@ -19,7 +19,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
       revision = { themeId, name, author, description, source, license, appearance };
     }
   }
-  const sample = legacyThemes.find(({ id }) => id === 'milky-way')?.cover ?? undefined;
+  const sample = (await availableLegacyThemes()).find(({ id }) => id === 'milky-way')?.cover ?? undefined;
   return (
     <main className="frame inner-page studio-page">
       <div className="page-heading"><h1>{revision ? `更新「${revision.name}」` : '主题工作室'}</h1>

@@ -1,14 +1,13 @@
 import Link from 'next/link';
 import { Cover } from '../../components/cover';
 import { Gallery } from '../../components/gallery';
-import { catalogThemes } from '../../lib/catalog.mts';
+import { galleryDisplay } from '../../lib/gallery-display.mts';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: '主题广场' };
 
 export default async function GalleryPage() {
-  const themes = await catalogThemes();
-  const featured = themes.find((theme) => theme.versionId && theme.cover) ?? themes.find((theme) => theme.id === 'milky-way');
+  const { visibleThemes, featured } = await galleryDisplay();
   return (
     <main className="frame gallery-page">
       <section className="gallery-hero" aria-labelledby="gallery-title">
@@ -22,13 +21,13 @@ export default async function GalleryPage() {
           </div>
         </div>
         {featured && (
-          <Link className="featured-cover" href={`/gallery/${encodeURIComponent(featured.id)}`}>
-            <Cover image={featured.cover} seed={featured.id} eager />
+          <Link className="featured-cover" href={`/gallery/${encodeURIComponent(featured.id)}`} prefetch={false}>
+            <Cover image={featured.cover} palette={featured.palette} seed={featured.id} eager />
             <div className="feature-caption"><span>{featured.name}</span><small>{featured.author}</small></div>
           </Link>
         )}
       </section>
-      <Gallery themes={themes} />
+      <Gallery themes={visibleThemes} />
     </main>
   );
 }

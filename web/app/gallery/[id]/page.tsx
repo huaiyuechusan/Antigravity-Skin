@@ -29,6 +29,9 @@ export default async function ThemePage({ params }: { params: Promise<{ id: stri
               <div className="actions">
                 <a className="button primary" href={`antigravity-skin://install/${theme.versionId}`}>一键换肤</a>
                 <a className="button secondary" href={`/api/themes/${theme.versionId}/download`}>下载 ZIP</a>
+                {theme.wallpaper && (
+                  <a className="button secondary" href={theme.wallpaper} target="_blank" rel="noreferrer">查看原图</a>
+                )}
               </div>
               <p className="muted small">需要 Windows 版 Antigravity Skin 0.5.0 或兼容版本。也可在开始菜单打开「Antigravity Skin - 导入主题 ZIP」。</p>
             </>
@@ -36,11 +39,14 @@ export default async function ThemePage({ params }: { params: Promise<{ id: stri
             <>
               <div className="actions">
                 <a className="button primary" href={`antigravity-skin://select/${encodeURIComponent(theme.id)}`}>一键换肤</a>
+                {theme.wallpaper && (
+                  <a className="button secondary" href={theme.wallpaper} target="_blank" rel="noreferrer">查看原图</a>
+                )}
                 <a className="button secondary" href={theme.source} target="_blank" rel="noreferrer">查看 DreamSkin 原帖</a>
               </div>
               <p className="muted small">{theme.builtIn
                 ? '已随客户端内置，确认后即可切换。'
-                : '客户端将从 DreamSkin 下载原主题包。应用后，可在「我的主题与壁纸」中离线切换。'}</p>
+                : '客户端从 GitHub Releases 下载主题包。应用后，可在「我的主题与壁纸」中离线切换。'}</p>
             </>
           )}
         </section>

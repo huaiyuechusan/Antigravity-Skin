@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { libraryVersionIdPattern } from './library-release.mjs';
 import { isAppearance, maxPreviewBytes, sha256Pattern, themeObject, type Appearance, type Palette } from './theme-package.mjs';
 import type { WallpaperKind } from './wallpaper-library.mjs';
 import type { WallpaperMedia } from './wallpaper-media.mjs';
@@ -82,7 +83,7 @@ export function isLibraryThemeId(id: string): boolean {
 
 export function readLibraryEntry(input: unknown, id: string): LibraryEntry {
   const { id: returnedId, image, versionId, packageSha256, displayName, appearance, narrowFocusX, startupMotion, colors, darkColors } = themeObject(input);
-  if (!isLibraryThemeId(id) || returnedId !== id || typeof versionId !== 'string' || !/^ver_[a-f0-9]{20}$/.test(versionId)
+  if (!isLibraryThemeId(id) || returnedId !== id || typeof versionId !== 'string' || !libraryVersionIdPattern.test(versionId)
     || typeof packageSha256 !== 'string' || !sha256Pattern.test(packageSha256)
     || (image !== 'background.jpg' && image !== 'background.png' && image !== 'background.webp')) {
     throw new Error('主题库返回的主题资料无效。');
@@ -156,6 +157,12 @@ export function startupAppearance(theme?: ThemeDefinition, cover?: string | null
 
 export async function readCatalogEntries(root = assets): Promise<ThemeEntry[]> {
   return JSON.parse(await readFile(new URL('catalog.json', root), 'utf8')) as ThemeEntry[];
+}
+
+export async function findLibraryEntry(id: string): Promise<LibraryEntry | undefined> {
+  const entries = JSON.parse(await readFile(new URL('library-catalog.json', assets), 'utf8')) as ThemeEntry[];
+  const entry = entries.find((entry) => entry.id === id);
+  return entry && readLibraryEntry(entry, id);
 }
 
 export function catalogThemeDirectory(entry: ThemeEntry, root = assets): URL {

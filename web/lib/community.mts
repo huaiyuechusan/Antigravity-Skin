@@ -1,12 +1,24 @@
-import { and, count, desc, eq, sql } from 'drizzle-orm';
+import { and, count, desc, eq, getTableColumns, inArray, sql } from 'drizzle-orm';
 import sharp from 'sharp';
 import {
   communityIdPattern, maxThemePackageBytes, readThemePackage, themeSha256, versionIdPattern,
 } from '../../desktop/src/theme-package.mts';
+import {
+  communityPreviewAssetPath,
+  communityWallpaperAssetPath,
+  deletePublicThemeArtwork,
+  publicThemeAssetExists,
+  publicThemeAssetUrl,
+  supabaseOrigin,
+  uploadPublicThemeAsset,
+} from './assets.mts';
 import { getDb } from './db.mts';
+import { clearGalleryTheme } from './gallery-settings.mts';
 import { HttpError } from './http.mts';
 import { findPublishedVersion } from './publication.mts';
-import { publishZip, releasedPackage } from './releases.mts';
+import {
+  deleteReleaseAssets, deleteReleaseAssetsOnWithdraw, publishZip, releasedPackage, releaseWriteLock, themeReleaseAssetUrls,
+} from './releases.mts';
 import { reviewLog, themes, versions } from './schema.mts';
 import { deleteSubmission, readSubmission, saveSubmission } from './uploads.mts';
 
@@ -24,6 +36,16 @@ async function clearPrivateCopy(id: string) {
   } catch {
     console.warn(`Could not remove reviewed material ${id} from private storage.`);
   }
+}
+
+function deletePublishedArtwork(id: string) {
+  return deletePublicThemeArtwork(communityPreviewAssetPath(id), communityWallpaperAssetPath(id));
+}
+
+async function clearPublishedAssets(versionIds: readonly string[]) {
+  await Promise.all(versionIds.map((id) => deletePublishedArtwork(id).catch((error) => {
+    console.warn(`Could not remove withdrawn artwork ${id} from Supabase.`, error);
+  })));
 }
 
 export async function submitTheme(ownerId: string, data: FormData) {
@@ -56,12 +78,13 @@ export async function submitTheme(ownerId: string, data: FormData) {
       await tx.insert(themes).values({ id: theme.id, ownerId }).onConflictDoNothing();
       const [record] = await tx.select().from(themes).where(eq(themes.id, theme.id)).for('update');
       if (record?.ownerId !== ownerId) throw new HttpError(403, '只有主题作者可以提交新版本。');
+      if (record.deleting) throw new HttpError(409, '此主题正在删除。');
       const [latest] = await tx.select({ number: versions.number, status: versions.status }).from(versions)
         .where(eq(versions.themeId, theme.id)).orderBy(desc(versions.number)).limit(1);
       if (latest?.status === 'pending') throw new HttpError(409, '该主题已有一个版本在等待审核。');
       const [awaiting] = await tx.select({ total: count() }).from(versions)
         .innerJoin(themes, eq(themes.id, versions.themeId))
-        .where(and(eq(themes.ownerId, ownerId), eq(versions.status, 'pending')));
+        .where(and(eq(themes.ownerId, ownerId), eq(themes.deleting, false), eq(versions.status, 'pending')));
       if ((awaiting?.total ?? 0) >= 5) throw new HttpError(429, '你有 5 个待审主题，请等待审核。');
       const number = (latest?.number ?? 0) + 1;
       await tx.insert(versions).values({
@@ -84,52 +107,119 @@ export async function submitTheme(ownerId: string, data: FormData) {
 export async function authorVersions(ownerId: string, themeId?: string) {
   if (themeId && !communityIdPattern.test(themeId)) return [];
   return getDb().select({ version: versions }).from(versions).innerJoin(themes, eq(versions.themeId, themes.id))
-    .where(and(eq(themes.ownerId, ownerId), themeId ? eq(themes.id, themeId) : undefined))
+    .where(and(eq(themes.ownerId, ownerId), eq(themes.deleting, false), themeId ? eq(themes.id, themeId) : undefined))
     .orderBy(desc(versions.createdAt)).limit(themeId ? 1 : 100).then((rows) => rows.map(({ version }) => version));
 }
 
 export async function moderationQueue() {
-  return getDb().select().from(versions)
+  return getDb().select(getTableColumns(versions)).from(versions).innerJoin(themes, eq(themes.id, versions.themeId))
+    .where(eq(themes.deleting, false))
     .orderBy(sql`${versions.status} = 'pending' desc`, desc(versions.createdAt)).limit(250);
 }
 
-async function renderPreview(bytes: Buffer) {
-  const { wallpaper } = await readThemePackage(bytes);
+export async function themesAwaitingDeletion() {
+  return getDb().selectDistinctOn([themes.id], { id: themes.id, name: versions.name, author: versions.author })
+    .from(themes).innerJoin(versions, eq(versions.themeId, themes.id))
+    .where(eq(themes.deleting, true)).orderBy(themes.id, desc(versions.number));
+}
+
+export async function deleteCommunityTheme(id: unknown) {
+  if (typeof id !== 'string' || !communityIdPattern.test(id)) throw new HttpError(404, '社区主题不存在。');
+  if (!supabaseOrigin() || !process.env.SUPABASE_STORAGE_KEY?.trim()) throw new HttpError(503, '投稿存储尚未配置。');
+  const db = getDb();
+  const prepared = await db.transaction(async (tx) => {
+    const [theme] = await tx.update(themes).set({ deleting: true }).where(eq(themes.id, id))
+      .returning({ createdAt: themes.createdAt });
+    if (!theme) throw new HttpError(404, '社区主题不存在。');
+    const records = await tx.select({ id: versions.id, assetUrl: versions.assetUrl }).from(versions)
+      .where(eq(versions.themeId, id));
+    return { createdAt: theme.createdAt, records, assetUrls: themeReleaseAssetUrls(records) };
+  });
+
+  // Keep the deletion marker when external cleanup fails, so it can be retried safely.
+  await db.transaction(async (tx) => {
+    const [theme] = await tx.select({ createdAt: themes.createdAt }).from(themes)
+      .where(and(eq(themes.id, id), eq(themes.deleting, true))).for('update');
+    if (theme?.createdAt.getTime() !== prepared.createdAt.getTime()) return;
+
+    await deleteReleaseAssets(prepared.assetUrls, tx);
+    for (const version of prepared.records) {
+      await deletePublishedArtwork(version.id);
+      await deleteSubmission(version.id);
+    }
+    await clearGalleryTheme(tx, id);
+    const themeVersions = eq(versions.themeId, id);
+    await tx.delete(reviewLog).where(inArray(reviewLog.versionId, tx.select({ id: versions.id }).from(versions).where(themeVersions)));
+    await tx.delete(versions).where(themeVersions);
+    await tx.delete(themes).where(eq(themes.id, id));
+  });
+}
+
+async function renderPreviewFromWallpaper(wallpaper: Uint8Array): Promise<Buffer> {
   return sharp(wallpaper, { limitInputPixels: 2560 ** 2 }).rotate()
     .resize({ width: 960, height: 640, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 81 }).toBuffer();
 }
 
+async function publishCommunityArtwork(id: string, bytes: Uint8Array) {
+  const { wallpaper } = await readThemePackage(bytes);
+  const preview = await renderPreviewFromWallpaper(wallpaper);
+  const [wallpaperUpload, previewUpload] = await Promise.allSettled([
+    uploadPublicThemeAsset(communityWallpaperAssetPath(id), wallpaper, 'image/jpeg'),
+    uploadPublicThemeAsset(communityPreviewAssetPath(id), preview, 'image/jpeg'),
+  ]);
+  if (wallpaperUpload.status === 'rejected') throw wallpaperUpload.reason;
+  if (previewUpload.status === 'rejected') throw previewUpload.reason;
+  return { wallpaper, preview, wallpaperUrl: wallpaperUpload.value, previewUrl: previewUpload.value };
+}
+
 export async function pendingPreview(id: string) {
   if (!versionIdPattern.test(id)) throw new HttpError(404, '待审主题不存在。');
-  const [record] = await getDb().select().from(versions).where(and(eq(versions.id, id), eq(versions.status, 'pending')));
+  const [record] = await getDb().select(getTableColumns(versions)).from(versions).innerJoin(themes, eq(themes.id, versions.themeId))
+    .where(and(eq(versions.id, id), eq(versions.status, 'pending'), eq(themes.deleting, false)));
   if (!record) throw new HttpError(404, '待审主题不存在。');
   const bytes = await readSubmission(id);
   if (record.bytes !== bytes.length || record.sha256 !== await themeSha256(bytes)) {
     throw new HttpError(409, '待审 ZIP 和投稿记录的校验值不一致。');
   }
-  return renderPreview(bytes);
+  const { wallpaper } = await readThemePackage(bytes);
+  return renderPreviewFromWallpaper(wallpaper);
 }
 
-const maxCachedPreviews = 32;
-const publishedPreviews = new Map<string, Promise<Buffer>>();
-
-export async function publishedPreview(id: string) {
+export async function resolvePublishedAsset(
+  id: string,
+  kind: 'preview' | 'wallpaper',
+): Promise<{ redirectUrl: string } | { bytes: Buffer }> {
   const version = await findPublishedVersion(id);
   if (!version) throw new HttpError(404, '此版本尚未发布或已下架。');
-  const key = `${version.id}:${version.sha256}`;
-  const cached = publishedPreviews.get(key);
-  if (cached) return cached;
 
-  const image = releasedPackage(version.assetUrl, version.bytes, version.sha256).then(renderPreview).catch(() => {
-    if (publishedPreviews.get(key) === image) publishedPreviews.delete(key);
-    throw new HttpError(502, '主题预览暂时无法加载。');
-  });
-  publishedPreviews.set(key, image);
-  if (publishedPreviews.size > maxCachedPreviews) {
-    const oldest = publishedPreviews.keys().next();
-    if (!oldest.done) publishedPreviews.delete(oldest.value);
+  const assetPath = kind === 'preview'
+    ? communityPreviewAssetPath(version.id)
+    : communityWallpaperAssetPath(version.id);
+  const publicUrl = publicThemeAssetUrl(assetPath);
+  if (publicUrl && await publicThemeAssetExists(assetPath)) {
+    return { redirectUrl: publicUrl };
   }
-  return image;
+
+  try {
+    const zipBytes = await releasedPackage(version.assetUrl, version.bytes, version.sha256);
+    if (publicUrl && process.env.SUPABASE_STORAGE_KEY) {
+      const uploaded = await getDb().transaction(async (tx) => {
+        const [theme] = await tx.select({ id: themes.id }).from(themes)
+          .where(and(eq(themes.id, version.themeId), eq(themes.deleting, false))).for('share');
+        const [approved] = theme ? await tx.select({ id: versions.id }).from(versions)
+          .where(and(eq(versions.id, version.id), eq(versions.status, 'approved'))) : [];
+        if (!approved) throw new HttpError(404, '此版本尚未发布或已下架。');
+        return publishCommunityArtwork(version.id, zipBytes);
+      });
+      return { redirectUrl: kind === 'preview' ? uploaded.previewUrl : uploaded.wallpaperUrl };
+    }
+    const { wallpaper } = await readThemePackage(zipBytes);
+    const bytes = kind === 'preview' ? await renderPreviewFromWallpaper(wallpaper) : Buffer.from(wallpaper);
+    return { bytes };
+  } catch (error) {
+    if (error instanceof HttpError && error.status === 404) throw error;
+    throw new HttpError(502, kind === 'preview' ? '主题预览暂时无法加载。' : '主题原图暂时无法加载。');
+  }
 }
 
 export async function reviewVersion(id: string, reviewer: string, decision: unknown, reason: unknown) {
@@ -143,18 +233,23 @@ export async function reviewVersion(id: string, reviewer: string, decision: unkn
   const result = await db.transaction(async (tx) => {
     const [target] = await tx.select({ themeId: versions.themeId }).from(versions).where(eq(versions.id, id));
     if (!target) throw new HttpError(404, '主题版本不存在。');
-    await tx.select({ id: themes.id }).from(themes).where(eq(themes.id, target.themeId)).for('update');
+    const [theme] = await tx.select({ deleting: themes.deleting }).from(themes).where(eq(themes.id, target.themeId)).for('update');
+    if (theme?.deleting) throw new HttpError(409, '此主题正在删除。');
     const [record] = await tx.select().from(versions).where(eq(versions.id, id)).for('update');
     if (!record) throw new HttpError(404, '主题版本不存在。');
     if (decision === 'withdraw') {
       if (record.status !== 'approved') throw new HttpError(409, '此主题当前无法下架。');
       const removed = await tx.update(versions).set({ status: 'withdrawn', reason: note, reviewedAt: new Date() })
         .where(and(eq(versions.themeId, record.themeId), eq(versions.status, 'approved')))
-        .returning({ versionId: versions.id });
+        .returning({ versionId: versions.id, assetUrl: versions.assetUrl });
       await tx.insert(reviewLog).values(removed.map(({ versionId }) => ({ versionId, reviewerId: reviewer, status: 'withdrawn' as const, reason: note })));
-      return { status: 'withdrawn', cleanup: false };
+      return {
+        status: 'withdrawn', cleanup: false,
+        versionIds: removed.map(({ versionId }) => versionId),
+        assetUrls: removed.flatMap(({ assetUrl }) => assetUrl ? [assetUrl] : []),
+      };
     }
-    if (record.status === 'approved' && decision === 'approve') return { status: 'approved', cleanup: true };
+    if (record.status === 'approved' && decision === 'approve') return { status: 'approved', cleanup: true, versionIds: [], assetUrls: [] };
     if (record.status !== 'pending') throw new HttpError(409, '此版本已审核，请刷新列表。');
     let assetUrl: string | undefined;
     if (decision === 'approve') {
@@ -162,14 +257,26 @@ export async function reviewVersion(id: string, reviewer: string, decision: unkn
       if (record.bytes !== bytes.length || record.sha256 !== await themeSha256(bytes)) {
         throw new HttpError(409, '待审 ZIP 和投稿记录的校验值不一致。');
       }
+      await tx.execute(releaseWriteLock);
       assetUrl = await publishZip(id, bytes, record.sha256);
+      await publishCommunityArtwork(id, bytes);
     }
     const status = decision === 'approve' ? 'approved' : 'rejected';
     await tx.update(versions).set({ status, assetUrl, reason: note, reviewedAt: new Date() }).where(eq(versions.id, id));
     await tx.insert(reviewLog).values({ versionId: id, reviewerId: reviewer, status, reason: note });
-    return { status, cleanup: true };
+    return { status, cleanup: true, versionIds: [], assetUrls: [] };
   });
   if (result.cleanup) await clearPrivateCopy(id);
+  if (result.status === 'withdrawn' && result.versionIds.length) {
+    await clearPublishedAssets(result.versionIds);
+  }
+  if (result.status === 'withdrawn' && result.assetUrls.length && deleteReleaseAssetsOnWithdraw()) {
+    try {
+      await db.transaction((tx) => deleteReleaseAssets(result.assetUrls, tx));
+    } catch (error) {
+      console.warn('Could not remove withdrawn GitHub Release assets.', error);
+    }
+  }
   if ((result.status === 'approved' || result.status === 'withdrawn') && process.env.WEB_DEPLOY_HOOK_URL) {
     try {
       const hook = new URL(process.env.WEB_DEPLOY_HOOK_URL);

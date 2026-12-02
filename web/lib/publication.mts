@@ -1,8 +1,9 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, exists, sql } from 'drizzle-orm';
 import { versionIdPattern } from '../../desktop/src/theme-package.mts';
+import { communityPreviewAssetPath, communityWallpaperAssetPath, publicThemeAssetUrl } from './assets.mts';
 import { getDb } from './db.mts';
 import { isReleaseAsset } from './releases.mts';
-import { versions } from './schema.mts';
+import { themes, versions } from './schema.mts';
 
 type ThemeVersion = typeof versions.$inferSelect;
 
@@ -11,11 +12,17 @@ export function isPublishedVersion(version: ThemeVersion): version is ThemeVersi
 }
 
 export function publishedPreviewUrl(id: string) {
-  return `/api/themes/${id}/preview`;
+  return publicThemeAssetUrl(communityPreviewAssetPath(id)) ?? `/api/themes/${id}/preview`;
+}
+
+export function publishedWallpaperUrl(id: string) {
+  return publicThemeAssetUrl(communityWallpaperAssetPath(id)) ?? `/api/themes/${id}/wallpaper`;
 }
 
 function approvedVersionFilter(id: string) {
-  return and(eq(versions.id, id), eq(versions.status, 'approved'));
+  const activeTheme = getDb().select({ id: themes.id }).from(themes)
+    .where(and(eq(themes.id, versions.themeId), eq(themes.deleting, false)));
+  return and(eq(versions.id, id), eq(versions.status, 'approved'), exists(activeTheme));
 }
 
 export async function findPublishedVersion(id: string) {

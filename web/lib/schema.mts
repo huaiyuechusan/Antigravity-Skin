@@ -55,6 +55,7 @@ export const themes = pgTable('skin_theme', {
   id: text('id').primaryKey(),
   ownerId: text('owner_id').notNull().references(() => user.id),
   createdAt: instant('created_at').notNull().defaultNow(),
+  deleting: boolean('deleting').notNull().default(false),
 }, (table) => [index('skin_theme_owner_idx').on(table.ownerId)]);
 
 export const versionStatus = pgEnum('skin_version_status', ['pending', 'approved', 'rejected', 'withdrawn']);
@@ -91,3 +92,16 @@ export const reviewLog = pgTable('skin_review_log', {
   reason: text('reason'),
   createdAt: instant('created_at').notNull().defaultNow(),
 }, (table) => [index('skin_review_version_idx').on(table.versionId)]);
+
+export const gallerySettings = pgTable('skin_gallery_settings', {
+  singleton: boolean('singleton').primaryKey().default(true),
+  hiddenThemeIds: text('hidden_theme_ids').array().notNull().default([]),
+  featuredThemeId: text('featured_theme_id'),
+});
+
+export const libraryDeletions = pgTable('skin_library_deletion', {
+  themeId: text('theme_id').primaryKey(),
+  versionId: text('version_id').notNull().unique(),
+  image: text('image').notNull(),
+  completed: boolean('completed').notNull().default(false),
+});

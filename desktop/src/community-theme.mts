@@ -104,7 +104,7 @@ export async function stageCommunityTheme(zip: Uint8Array, expected?: { id: stri
   return version;
 }
 
-export async function boundedBody(response: Response, maxBytes: number): Promise<Buffer> {
+async function boundedBody(response: Response, maxBytes: number): Promise<Buffer> {
   if (!response.ok || !response.body) throw new Error(`无法获取主题文件（HTTP ${response.status}）。`);
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -133,23 +133,12 @@ function communityOrigin(value: unknown): URL {
   return url;
 }
 
-export async function getCommunityOrigin(): Promise<URL> {
+async function getCommunityOrigin(): Promise<URL> {
   const config = themeObject(JSON.parse(await readFile(new URL('../community.json', import.meta.url), 'utf8')));
   return communityOrigin(config.origin);
 }
 
-export async function downloadCommunityTheme(version: string): Promise<CommunityVersion> {
-  if (!versionIdPattern.test(version)) throw new Error('社区主题版本无效。');
-  const origin = await getCommunityOrigin();
-  const signal = AbortSignal.timeout(45_000);
-  const descriptor = await fetch(new URL(`/api/themes/${version}/install`, origin), { signal, redirect: 'error' });
-  if (descriptor.status === 404) throw new Error('此主题版本已下架或尚未发布。');
-  const { versionId, themeId, sha256, bytes, url } = themeObject(JSON.parse((await boundedBody(descriptor, 4096)).toString('utf8')));
-  if (versionId !== version || typeof themeId !== 'string' || !communityIdPattern.test(themeId)
-    || typeof sha256 !== 'string' || !sha256Pattern.test(sha256) || typeof bytes !== 'number'
-    || !Number.isInteger(bytes) || bytes <= 0 || bytes > maxThemePackageBytes || typeof url !== 'string') {
-    throw new Error('网站返回的主题下载信息无效。');
-  }
+export async function downloadReleaseZip(url: string, maxBytes: number, signal: AbortSignal): Promise<Buffer> {
   let asset = new URL(url);
   if (asset.origin !== 'https://github.com' || !/^\/[\w.-]+\/[\w.-]+\/releases\/download\/[\w.-]+\/[\w.-]+\.zip$/.test(asset.pathname)
     || asset.search || asset.hash) throw new Error('主题下载地址不是有效的 GitHub Release 文件。');
@@ -164,9 +153,24 @@ export async function downloadCommunityTheme(version: string): Promise<Community
       asset = new URL(location, asset);
       continue;
     }
-    const zip = await boundedBody(response, bytes);
-    if (zip.length !== bytes) throw new Error('下载的 ZIP 大小与发布记录不一致。');
-    return stageCommunityTheme(zip, { id: themeId, digest: sha256 });
+    return boundedBody(response, maxBytes);
   }
   throw new Error('无法连接到 GitHub 的主题下载地址。');
+}
+
+export async function downloadCommunityTheme(version: string): Promise<CommunityVersion> {
+  if (!versionIdPattern.test(version)) throw new Error('社区主题版本无效。');
+  const origin = await getCommunityOrigin();
+  const signal = AbortSignal.timeout(45_000);
+  const descriptor = await fetch(new URL(`/api/themes/${version}/install`, origin), { signal, redirect: 'error' });
+  if (descriptor.status === 404) throw new Error('此主题版本已下架或尚未发布。');
+  const { versionId, themeId, sha256, bytes, url } = themeObject(JSON.parse((await boundedBody(descriptor, 4096)).toString('utf8')));
+  if (versionId !== version || typeof themeId !== 'string' || !communityIdPattern.test(themeId)
+    || typeof sha256 !== 'string' || !sha256Pattern.test(sha256) || typeof bytes !== 'number'
+    || !Number.isInteger(bytes) || bytes <= 0 || bytes > maxThemePackageBytes || typeof url !== 'string') {
+    throw new Error('网站返回的主题下载信息无效。');
+  }
+  const zip = await downloadReleaseZip(url, bytes, signal);
+  if (zip.length !== bytes) throw new Error('下载的 ZIP 大小与发布记录不一致。');
+  return stageCommunityTheme(zip, { id: themeId, digest: sha256 });
 }

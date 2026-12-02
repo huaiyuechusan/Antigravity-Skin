@@ -1,0 +1,167 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState, useTransition } from 'react';
+import { Cover } from '../../../components/cover';
+import type { GalleryTheme } from '../../../lib/catalog.mts';
+import type { GalleryChange } from '../../../lib/gallery-display.mts';
+
+const visibilityFilters = { all: '全部', visible: '展示中', hidden: '已隐藏' } as const;
+const messages = {
+  hide: '已从广场隐藏。',
+  show: '已恢复广场展示。',
+  feature: '已设为广场主图。',
+  automatic: '已恢复自动选图。',
+  delete: '主题、素材及 GitHub Release 附件已删除。',
+};
+
+type ThemeName = Pick<GalleryTheme, 'id' | 'name' | 'author'>;
+type AdminChange = GalleryChange | { action: 'delete'; themeId: string };
+
+type Props = {
+  themes: GalleryTheme[];
+  hiddenThemeIds: string[];
+  featured?: GalleryTheme;
+  featuredThemeId: string | null;
+  deletingThemes: ThemeName[];
+};
+
+export function GalleryManager({ themes, hiddenThemeIds, featured, featuredThemeId, deletingThemes }: Props) {
+  const router = useRouter();
+  const [query, setQuery] = useState('');
+  const [visibility, setVisibility] = useState<keyof typeof visibilityFilters>('all');
+  const [saving, setSaving] = useState(false);
+  const [refreshing, startRefresh] = useTransition();
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const busy = saving || refreshing;
+
+  const hidden = new Set(hiddenThemeIds);
+  const term = query.trim().toLocaleLowerCase();
+  const filtered = themes.filter((theme) => (visibility === 'all' || hidden.has(theme.id) === (visibility === 'hidden'))
+    && (!term || [theme.name, theme.author, theme.id].some((part) => part.toLocaleLowerCase().includes(term))));
+
+  async function save(change: AdminChange) {
+    setSaving(true);
+    setMessage('');
+    setError('');
+    try {
+      const response = await fetch('/api/admin/gallery', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(change),
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => undefined);
+        throw new Error(result?.error || '广场设置保存失败。');
+      }
+      startRefresh(() => router.refresh());
+      setMessage(messages[change.action]);
+    } catch (failure) {
+      if (change.action === 'delete') startRefresh(() => router.refresh());
+      setError(failure instanceof Error ? failure.message : '广场操作失败。');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function remove(theme: ThemeName) {
+    if (window.confirm(`永久删除「${theme.name}」及其全部版本？站内记录、素材和 GitHub Release 中对应的 ZIP 附件都会被删除。此操作无法撤销。`)) {
+      void save({ action: 'delete', themeId: theme.id });
+    }
+  }
+
+  return (
+    <>
+      <section className="panel admin-gallery-feature" aria-labelledby="gallery-feature-heading">
+        <div>
+          <h2 id="gallery-feature-heading">当前主图</h2>
+          <p className="muted">{featured
+            ? `${featured.name} · ${featured.id === featuredThemeId ? '手动指定' : '自动选择'}`
+            : '暂无展示主题'}</p>
+        </div>
+        <div className="actions">
+          {featuredThemeId && (
+            <button className="button compact secondary" type="button" disabled={busy}
+              onClick={() => save({ action: 'automatic' })}>恢复自动选图</button>
+          )}
+          <Link className="button compact secondary" href="/gallery" prefetch={false}>查看主题广场</Link>
+        </div>
+      </section>
+      {busy && <p className="muted small admin-gallery-feedback" role="status">正在处理广场操作…</p>}
+      {!busy && message && <p className="notice admin-gallery-feedback" role="status">{message}</p>}
+      {error && <p className="error admin-gallery-feedback" role="alert">{error}</p>}
+      {deletingThemes.length > 0 && (
+        <section className="records admin-gallery-deletions" aria-labelledby="gallery-deletions-heading">
+          <h2 id="gallery-deletions-heading">待完成删除</h2>
+          {deletingThemes.map((theme) => (
+            <article key={theme.id} className="panel admin-gallery-row">
+              <div>
+                <h3>{theme.name}</h3>
+                <p className="muted small">{theme.author}</p>
+              </div>
+              <button className="button compact danger" type="button" disabled={busy}
+                aria-label={`继续删除 ${theme.name}`} onClick={() => remove(theme)}>继续删除</button>
+            </article>
+          ))}
+        </section>
+      )}
+      <section aria-labelledby="gallery-management-heading">
+        <div className="section-heading">
+          <h2 id="gallery-management-heading">主题列表</h2>
+          <p aria-live="polite">{filtered.length} 套主题</p>
+        </div>
+        <div className="gallery-toolbar">
+          <div className="segmented" role="group" aria-label="展示状态">
+            {(Object.keys(visibilityFilters) as (keyof typeof visibilityFilters)[]).map((filter) => (
+              <button type="button" key={filter} aria-pressed={filter === visibility}
+                onClick={() => setVisibility(filter)}>{visibilityFilters[filter]}</button>
+            ))}
+          </div>
+          <label className="search">
+            <span className="search-icon" aria-hidden="true"></span>
+            <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+              placeholder="搜索主题或作者" aria-label="搜索主题或作者" />
+          </label>
+        </div>
+        <div className="records">
+          {filtered.map((theme) => {
+            const isHidden = hidden.has(theme.id);
+            const isFeatured = featured?.id === theme.id;
+            return (
+              <article key={theme.id} className="panel admin-gallery-row">
+                <div className="admin-gallery-theme">
+                  <Cover image={theme.cover} palette={theme.palette} seed={theme.id} />
+                  <div>
+                    <h3><Link href={`/gallery/${encodeURIComponent(theme.id)}`} prefetch={false}>{theme.name}</Link></h3>
+                    <p className="muted small">{theme.author} · {theme.builtIn ? '内置主题' : theme.versionId ? '社区投稿' : '主题库'}</p>
+                  </div>
+                </div>
+                <div className="actions">
+                  <span className={`status${isHidden ? '' : ' approved'}`}>
+                    {isHidden ? '已隐藏' : isFeatured ? '当前主图' : '展示中'}
+                  </span>
+                  {!isHidden && featuredThemeId !== theme.id && (
+                    <button className="button compact secondary" type="button" disabled={busy}
+                      aria-label={`设为主图 ${theme.name}`} onClick={() => save({ action: 'feature', themeId: theme.id })}>
+                      设为主图
+                    </button>
+                  )}
+                  <button className="button compact secondary" type="button" disabled={busy}
+                    aria-label={`${isHidden ? '恢复展示' : '隐藏'} ${theme.name}`}
+                    onClick={() => save({ action: isHidden ? 'show' : 'hide', themeId: theme.id })}>
+                    {isHidden ? '恢复展示' : '隐藏'}
+                  </button>
+                  {!theme.builtIn && (
+                    <button className="button compact danger" type="button" disabled={busy}
+                      aria-label={`删除主题 ${theme.name}`} onClick={() => remove(theme)}>删除主题</button>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+          {!filtered.length && <div className="empty"><h3>没有符合条件的主题</h3></div>}
+        </div>
+      </section>
+    </>
+  );
+}

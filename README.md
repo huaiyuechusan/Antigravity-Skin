@@ -87,7 +87,7 @@ Antigravity Skin 在 Antigravity 左侧新增「主题」入口。点选预览�
 
 ### 从网页主题库换肤
 
-客户端配置主题社区地址后，在主题广场选择 **主题库**，打开主题详情并点击 **一键换肤**。浏览器唤起 Windows 客户端，确认后下载并应用。[主题库配置方式](web/README.md#windows-一键换肤)
+在主题广场选择 **主题库**，打开主题详情并点击 **一键换肤**。确认后，Windows 客户端按随包发布的主题清单从 GitHub Release `theme-packs` 下载并校验 ZIP。[主题库发布方式](web/README.md#windows-一键换肤)
 
 已应用的主题可在 **我的主题与壁纸** 中离线切换。升级时，客户端会保留上次选中的主题和已导入壁纸使用的配色。
 
@@ -116,7 +116,7 @@ Antigravity Skin 在 Antigravity 左侧新增「主题」入口。点选预览�
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-windows.ps1
 ```
 
-构建会使用 Node.js 24.11.1、TypeScript 5.9.3 和 Windows .NET Framework 编译器，校验 12 套内置主题并生成预览。libwebp 1.6.0 将 WebP 壁纸转换为 Windows 启动画面可读取的 PNG。使用 `-CommunityOrigin` 指定网页主题库的地址即可启用下载。[主题库配置方式](web/README.md#windows-一键换肤)
+构建会使用 Node.js 24.11.1、TypeScript 5.9.3 和 Windows .NET Framework 编译器，校验 12 套内置主题并生成预览。libwebp 1.6.0 将 WebP 壁纸转换为 Windows 启动画面可读取的 PNG。安装器默认使用 `https://skin.aigpt4.top` 获取社区投稿信息。自建或本地测试可通过 `-CommunityOrigin` 指定社区地址。[社区地址配置](web/README.md#windows-一键换肤)
 
 构建环境在 `.build-env` 下。独立安装器 `Antigravity-Skin-Setup-<版本>-win-x64.exe`、完整 ZIP 包和带版本号的解包目录均输出到 `dist`。
 

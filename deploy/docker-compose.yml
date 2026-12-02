@@ -1,0 +1,31 @@
+services:
+  antigravity-skin-web:
+    image: antigravity-skin-web:latest
+    container_name: antigravity-skin-web
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: 3000
+      GALLERY_ASSET_SOURCE: supabase
+    ports:
+      - "127.0.0.1:18081:3000"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+      - /app/web/.next/cache:size=64m
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s

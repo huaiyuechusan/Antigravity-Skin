@@ -1,6 +1,6 @@
 {
   "name": "antigravity-skin-community",
-  "version": "0.5.0",
+  "version": "0.5.3",
   "private": true,
   "type": "module",
   "engines": {
@@ -8,6 +8,8 @@
   },
   "scripts": {
     "prepare:gallery": "node --env-file-if-exists=.env.local scripts/prepare-gallery.mts",
+    "publish:library": "node --env-file-if-exists=.env.local scripts/publish-library-packs.mts",
+    "sync:assets": "node --env-file-if-exists=.env.local scripts/sync-supabase-assets.mts",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mts",
     "dev": "npm run prepare:gallery && next dev",
     "check": "npm run prepare:gallery && tsc --noEmit",

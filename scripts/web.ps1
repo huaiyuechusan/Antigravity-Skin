@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('install', 'check', 'build', 'dev', 'start', 'db:migrate')]
+    [ValidateSet('install', 'check', 'build', 'dev', 'start', 'db:migrate', 'sync:assets', 'publish:library')]
     [string]$Task = 'dev',
     [ValidateRange(1, 65535)]
     [int]$Port = 3000

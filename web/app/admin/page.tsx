@@ -1,10 +1,10 @@
 import { headers } from 'next/headers';
 import Link from 'next/link';
-import { Login } from '../../components/login';
 import { ReviewForm } from '../../components/review-form';
-import { canReview, currentUser, loginEnabled } from '../../lib/auth.mts';
+import { canReview, currentUser } from '../../lib/auth.mts';
 import { moderationQueue } from '../../lib/community.mts';
 import { isPublishedVersion, publishedPreviewUrl } from '../../lib/publication.mts';
+import { AdminNavigation, ReviewerGate } from './admin-ui';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: '审核后台', robots: { index: false, follow: false } };
@@ -21,14 +21,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <main className="frame inner-page admin-page">
       <div className="page-heading"><h1>主题审核</h1><p className="muted">预览投稿，核对素材来源和许可，管理已发布主题。</p></div>
       {!allowed ? (
-        <section className="panel gate">
-          <h2>需要审核员权限</h2>
-          {!user && loginEnabled() ? <Login next="/admin" /> : <p className="muted">
-            {user ? '当前 GitHub 账号未获审核权限。' : '配置 GitHub 登录和审核员账号后可访问。'}
-          </p>}
-        </section>
+        <ReviewerGate signedIn={Boolean(user)} next="/admin" />
       ) : (
         <>
+          <AdminNavigation current="/admin" />
           <div className="section-heading">
             <nav className="segmented admin-tabs" aria-label="审核状态">
               {(Object.keys(states) as Status[]).map((key) => (

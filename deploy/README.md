@@ -1,0 +1,73 @@
+# Antigravity Skin 生产部署说明（Docker + 宿主机 Nginx + Cloudflare + Supabase）
+
+目标环境：
+- 服务器：`192.3.60.166`
+- 安装目录：`/home/project/antigravity-skin`
+- 域名：`https://skin.aigpt4.top`
+- 素材存储：Supabase Storage 公开桶 `theme-assets`（原图 `legacy/wallpapers/*`、`community/wallpapers/*`；预览图 `legacy/previews/*`、`community/previews/*`，服务端和 Docker 镜像不存图）
+
+## 1. 本地构建与导出 Docker 镜像
+
+在项目根目录执行：
+
+```powershell
+# 1. 如新增/变更内置主题或数据库迁移，可按需运行：
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\web.ps1 -Task db:migrate
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\web.ps1 -Task sync:assets
+
+# 2. 构建 linux/amd64 镜像并导出到 dist/docker/antigravity-skin-web.tar.gz
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-docker.ps1
+```
+
+## 2. 上传到服务器 `/home/project/antigravity-skin`
+
+在 `192.3.60.166` 上，以 `/home/project/antigravity-skin` 为根目录上传以下文件：
+- `dist/docker/antigravity-skin-web.tar.gz` -> `antigravity-skin-web.tar.gz`
+- `deploy/docker-compose.yml` -> `docker-compose.yml`
+- `deploy/nginx/skin.aigpt4.top.conf` -> `nginx/skin.aigpt4.top.conf`
+- `deploy/deploy-server.sh` -> `deploy-server.sh`
+- `deploy/scripts/lockdown-origin-cf.sh` -> `scripts/lockdown-origin-cf.sh`
+
+首次部署时，参照 `deploy/.env.production.example` 创建 `.env`，填入生产环境变量并设置 `SITE_URL=https://skin.aigpt4.top`。
+
+## 3. Cloudflare 配置（`skin.aigpt4.top` + Cloudflare 盾）
+
+在 Cloudflare 控制台选择域名 `aigpt4.top`：
+
+1. **DNS 解析**（DNS -> Records）：
+   - Type: `A`
+   - Name: `skin`
+   - IPv4 address: `192.3.60.166`
+   - Proxy status: **Proxied（橙色云开启）**
+2. **源服务器证书（Full Strict）**（SSL/TLS -> Origin Server -> Create Certificate）：
+   - Hostnames 包含 `skin.aigpt4.top`（或 `*.aigpt4.top, aigpt4.top`）
+   - 将生成的 Origin Certificate 保存到服务器 `/etc/ssl/cloudflare/skin.aigpt4.top.pem`
+   - 将 Private Key 保存到服务器 `/etc/ssl/cloudflare/skin.aigpt4.top.key`（执行 `chmod 600`）
+   - 在 **SSL/TLS -> Overview** 将加密模式设为 **Full (strict)**，并在 **Edge Certificates** 开启 **Always Use HTTPS** 与 **Automatic HTTPS Rewrites**
+3. **Cloudflare 盾（安全防护与防刷）**（Security）：
+   - **Security -> Settings / Bots**：开启 **Bot Fight Mode**；如遇持续 CC 攻击可临时开启 **Under Attack Mode**（5 秒盾）
+   - **Security -> WAF -> Custom Rules**（免费版支持 5 条）：
+     - 规则 1（保护登录与投稿接口）：`(http.host eq "skin.aigpt4.top" and (starts_with(http.request.uri.path, "/api/submissions") or starts_with(http.request.uri.path, "/api/auth") or starts_with(http.request.uri.path, "/api/review")))` -> Action: **Managed Challenge**（或在正常访问时改用 Rate Limiting，攻击时切 Managed Challenge）
+     - 规则 2（拦截异常扫描/空 UA）：`(http.host eq "skin.aigpt4.top" and (http.user_agent eq "" or cf.threat_score gt 14))` -> Action: **Managed Challenge**
+     - 规则 3（可选全站严格盾，高风险地区或非白名单流量触发托管质询）：按需开启
+   - **Security -> WAF -> Rate limiting rules**（免费版支持 1 条）：
+     - 匹配：`http.host eq "skin.aigpt4.top" and starts_with(http.request.uri.path, "/api/")`
+     - 阈值：每 10 秒超过 30 次请求 -> Action: **Block / Managed Challenge**（持续 60 秒）
+4. **源站防火墙锁定（防止绕过 Cloudflare 盾直连源站 IP）**：
+   - 在确认 SSH 端口已放行后，执行 `sudo bash /home/project/antigravity-skin/scripts/lockdown-origin-cf.sh`，仅允许 Cloudflare 节点 IP 访问 `80/443`。
+
+## 4. 服务器启动与验收
+
+```bash
+cd /home/project/antigravity-skin
+mkdir -p /etc/ssl/cloudflare nginx scripts
+# 放入 /etc/ssl/cloudflare/skin.aigpt4.top.pem 与 .key 后：
+chmod 600 /etc/ssl/cloudflare/skin.aigpt4.top.key .env
+chmod +x deploy-server.sh scripts/lockdown-origin-cf.sh
+sudo ./deploy-server.sh
+```
+
+验收检查：
+- `curl -fsS http://127.0.0.1:18081/api/health` 返回 `{"ok":true}`
+- 浏览器访问 `https://skin.aigpt4.top/gallery`，确认 62 套主题封面图片地址均指向 `https://<supabase>/storage/v1/object/public/theme-assets/legacy/previews/...`，详情页「查看原图」指向 `legacy/wallpapers/...`
+- 在 GitHub OAuth App 设置中将 **Authorization callback URL** 更新为 `https://skin.aigpt4.top/api/auth/callback/github`

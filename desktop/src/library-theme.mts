@@ -4,11 +4,13 @@ import { join, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import {
-  boundedBody, getCommunityOrigin, installedVersion, saveCommunityVersion, versionPath, type CommunityVersion,
+  downloadReleaseZip, installedVersion, saveCommunityVersion, versionPath, type CommunityVersion,
 } from './community-theme.mjs';
+import { libraryPackageUrl, maxLibraryPackageBytes } from './library-release.mjs';
 import { communityThemeData, pluginData, readSelection, writePreference } from './preferences.mjs';
 import {
-  catalogImage, catalogThemeDirectory, isLibraryThemeId, loadCatalogTheme, readCatalogEntries, readLibraryEntry, type LibraryEntry,
+  catalogImage, catalogThemeDirectory, findLibraryEntry, isLibraryThemeId, loadCatalogTheme, readCatalogEntries,
+  readLibraryEntry, type LibraryEntry,
 } from './theme-assets.mjs';
 import { maxPreviewBytes, readStoredZip, themeSha256 } from './theme-package.mjs';
 import { readSmallFile, validMediaHeader } from './wallpaper-library.mjs';
@@ -16,7 +18,6 @@ import { loadWallpapers } from './wallpaper-themes.mjs';
 
 const exec = promisify(execFile);
 const imageTools = { windowsHide: true, timeout: 15_000 };
-const maxSourceZipBytes = 32 * 1024 * 1024;
 const maxWallpaperBytes = 64 * 1024 * 1024;
 
 async function stageLibraryTheme(entry: LibraryEntry, directory: URL, store = communityThemeData): Promise<CommunityVersion> {
@@ -42,16 +43,11 @@ async function stageLibraryTheme(entry: LibraryEntry, directory: URL, store = co
 
 export async function downloadLibraryTheme(id: string): Promise<CommunityVersion> {
   if (!isLibraryThemeId(id)) throw new Error('主题库标识无效。');
-  const origin = await getCommunityOrigin();
-  const signal = AbortSignal.timeout(45_000);
-  const descriptor = await fetch(new URL(`/api/themes/${id}/install`, origin), { signal, redirect: 'error' });
-  if (descriptor.status === 404) throw new Error('主题库中找不到这套主题。');
-  const entry = readLibraryEntry(JSON.parse((await boundedBody(descriptor, 4096)).toString('utf8')), id);
-  const url = `https://api.dreamskin.cc/v1/themes/${entry.versionId}/download`;
-  const response = await fetch(url, { signal, redirect: 'error' });
-  const zip = await boundedBody(response, maxSourceZipBytes);
+  const entry = await findLibraryEntry(id);
+  if (!entry) throw new Error('当前客户端的主题库中找不到这套主题。');
+  const zip = await downloadReleaseZip(libraryPackageUrl(entry.versionId), maxLibraryPackageBytes, AbortSignal.timeout(45_000));
   if (await themeSha256(zip) !== entry.packageSha256) throw new Error('下载的原主题包 SHA-256 校验失败。');
-  const archive = readStoredZip(zip, ['manifest.json', 'theme.json', entry.image], maxSourceZipBytes, ['theme.css']);
+  const archive = readStoredZip(zip, ['manifest.json', 'theme.json', entry.image], maxLibraryPackageBytes, ['theme.css']);
   const json = archive.get('theme.json')!;
   if (json.length > 8192) throw new Error('原主题资料超出大小限制。');
 

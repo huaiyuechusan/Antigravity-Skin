@@ -1,6 +1,8 @@
 # Antigravity Skin 主题社区
 
-`/gallery` 展示 12 套内置主题、迁入主题库的 50 套主题以及已发布的社区投稿。Windows 客户端支持从网页一键应用这些主题。`/studio` 提供壁纸、焦点、蒙层和明暗配色预览，草稿保存在浏览器。`/account` 显示投稿进度和审核意见，`/admin` 用于审核。
+`/gallery` 展示 12 套内置主题、迁入主题库的 50 套主题以及已发布的社区投稿。Windows 客户端支持从网页一键应用这些主题。`/studio` 提供壁纸、焦点、蒙层和明暗配色预览，草稿保存在浏览器。`/account` 显示投稿进度和审核意见。审核员可在 `/admin` 审核投稿，并在 `/admin/gallery` 隐藏或恢复主题展示、指定顶部主图或恢复自动选图。隐藏后的主题可通过原链接访问、下载和换肤。
+
+广场管理中的「删除主题」适用于社区投稿和有独立 ZIP 的主题库条目。确认后，站点关闭该主题的详情、下载和换肤入口，清理对应的 GitHub Release ZIP 附件和 Supabase 素材。社区投稿会同时清理各版本与审核记录。内置主题可在广场隐藏或恢复展示。删除需要 Release 仓库的 Contents 写权限，外部清理失败时可在「待完成删除」中重试。运行主题库发布和素材同步任务时，使用站点的 `DATABASE_URL` 以跳过已删除的条目。
 
 ## 本地运行
 
@@ -15,18 +17,20 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\web.ps1 -Task 
 
 ## 配置投稿与审核
 
-1. 创建 Supabase Free 项目。从项目的 PostgreSQL 连接面板取得连接字符串并填入 `DATABASE_URL`。运行 `scripts/web.ps1 -Task db:migrate` 创建业务表和 `theme-submissions` 私有桶。`SUPABASE_URL` 和 `SUPABASE_STORAGE_KEY` 使用该项目地址和服务端密钥。
+1. 创建 Supabase Free 项目。从项目的 PostgreSQL 连接面板取得连接字符串并填入 `DATABASE_URL`。运行 `scripts/web.ps1 -Task db:migrate` 创建业务表、`theme-submissions` 私有桶以及 `theme-assets` 公开桶。`SUPABASE_URL` 和 `SUPABASE_STORAGE_KEY` 使用该项目地址和服务端密钥；运行 `scripts/web.ps1 -Task sync:assets` 可将全部内置与主题库主题的原始壁纸和预览图上传至 `theme-assets` 公开桶。
 2. 创建 GitHub OAuth 应用，回调地址为 `${SITE_URL}/api/auth/callback/github`。填入 `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET`、`SITE_URL` 和随机生成的 `BETTER_AUTH_SECRET`。将审核员的 GitHub 数字账号 ID 填入 `REVIEWER_GITHUB_IDS`，多个账号用英文逗号分隔。
-3. 配置公开的 `GITHUB_RELEASE_REPOSITORY`、专用于主题附件的 `GITHUB_RELEASE_TAG` 和具有目标仓库 Contents 写权限的 `GITHUB_RELEASE_TOKEN`。如果该 Release 尚未创建，首次审核通过时网站会创建它，客户端下载页仍指向最新的客户端正式版。目标 Release 需要允许追加附件。同版本 ZIP 使用固定文件名和 SHA-256，以便审核重试时复用已传文件。
+3. 配置公开的 `GITHUB_RELEASE_REPOSITORY`、专用于主题附件的 `GITHUB_RELEASE_TAG` 和具有目标仓库 Contents 写权限的 `GITHUB_RELEASE_TOKEN`。如果该 Release 尚未创建，首次审核通过时网站会创建它，客户端下载页仍指向最新的客户端正式版。目标 Release 需要允许追加附件。同版本 ZIP 使用固定文件名和 SHA-256，以便审核重试时复用已传文件。设置 `GITHUB_DELETE_RELEASE_ASSETS_ON_WITHDRAW=true` 后，下架主题时会删除对应版本的 Release ZIP 附件；令牌需要具备删除附件的权限。
 4. 根据 `.env.example` 在 `web/.env.local` 设置本地变量。部署时将变量配置到 Node.js 网站的运行环境。`WEB_DEPLOY_HOOK_URL` 可选，用于在审核通过和下架时额外触发部署。
 
-待审 ZIP 存在 Supabase 私有桶，预览仅对审核员开放。通过后 ZIP 上载到 GitHub Releases，驳回或通过后清理私有副本。审核通过后，已发布版本即可在广场查看、下载和一键换肤。网站收到预览请求时会先确认版本已发布，再校验 GitHub ZIP 的 SHA-256 并生成预览。管理员下架后，广场和本站的预览、下载、安装入口随即关闭。已公开的 GitHub 附件由仓库维护者管理。
+升级已有站点时，先运行 `scripts/web.ps1 -Task db:migrate`，应用广场设置与主题删除迁移。
 
-现有目录沿用仓库中记录的作者、许可和原站信息。使用本地回环地址作为 `SITE_URL` 构建时，广场用原包生成全部壁纸预览，存放在 `web/generated/local/gallery-art` 供本机查看。部署时使用公开 `SITE_URL` 重新构建，来源及再分发许可明确的壁纸会随站点发布，其余主题显示实际配色预览。用户投稿审核通过后可下载本站 ZIP。
+待审 ZIP 存在 Supabase 私有桶，预览仅对审核员开放。通过后 ZIP 上载到 GitHub Releases，同时将原始壁纸和预览图写入 Supabase `theme-assets` 公开桶，驳回或通过后清理私有副本。审核通过后，已发布版本即可在广场查看、查看原图、下载和一键换肤，图片直接由 Supabase 提供而不存储在网站服务器本地。管理员下架后，广场和本站的预览、原图、下载、安装入口随即关闭并清理 Supabase 公开桶内对应图片；启用 `GITHUB_DELETE_RELEASE_ASSETS_ON_WITHDRAW=true` 时还会删除该主题所有已发布版本的 Release ZIP 附件，但不会删除仓库或 Release 本身。
+
+现有目录沿用仓库中记录的作者、许可和原站信息。配置 `SUPABASE_URL`（或 `GALLERY_ASSET_SOURCE=supabase`）时，广场与详情页的预览图和原始壁纸统一从 Supabase Storage 获取，服务器和 Docker 镜像中不保存本地壁纸与预览图。未配置 `SUPABASE_URL` 时则回退到原有的本地回环预览或配色预览模式。Docker 打包与 Nginx/Cloudflare 部署说明见 [deploy/README.md](../deploy/README.md)。
 
 ## Windows 一键换肤
 
-发布客户端时，把网站的公开地址编入安装器，供客户端查询社区版本。
+Windows 构建默认将 `https://skin.aigpt4.top` 编入安装器，供客户端查询本站审核通过的投稿版本。自建站点可通过 `-CommunityOrigin` 或构建环境变量 `ANTIGRAVITY_SKIN_COMMUNITY_ORIGIN` 指定地址。
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-windows.ps1 -CommunityOrigin https://themes.example.com
@@ -34,4 +38,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-windows.
 
 本地测试可将 `-CommunityOrigin` 设为 `http://localhost:3000`，并让网站在该地址运行。安装器会注册 `antigravity-skin://` 和 **Antigravity Skin - 导入主题 ZIP** 开始菜单入口。
 
-网页传入主题标识或发布版本 ID。用户确认后，客户端直接切换内置主题，或从 DreamSkin 下载并校验主题库中的原包。社区投稿的 ZIP 由 GitHub Releases 提供，工作室导出的 ZIP 可脱机导入。已应用的在线主题可在 **我的主题与壁纸** 中离线切换。
+网页传入主题标识或发布版本 ID。客户端直接切换内置主题。主题库使用随安装器提供的清单，从 GitHub Release `theme-packs` 下载 `<versionId>.zip` 并校验 SHA-256。社区投稿的 ZIP 也由 GitHub Releases 提供，工作室导出的 ZIP 可脱机导入。已应用的在线主题可在 **我的主题与壁纸** 中离线切换。
+
+发布主题库时，将 `assets/catalog.json` 中非内置主题的原 ZIP 按 `<versionId>.zip` 放入 `.build-env/cache/downloads/`，然后运行以下命令。命令在上传前校验所有原包，重复执行可复用校验一致的附件。变更主题库清单后，重新构建客户端以更新随包发布的清单。
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\web.ps1 -Task publish:library
+```

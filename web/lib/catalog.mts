@@ -1,10 +1,12 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns } from 'drizzle-orm';
 import gallery from '@gallery/manifest';
 import entries from '../../assets/catalog.json';
 import { type Appearance, type Palette, isAppearance } from '../../desktop/src/theme-package.mts';
+import { publicThemeAssetUrl } from './assets.mts';
 import { getDb } from './db.mts';
-import { isPublishedVersion, publishedPreviewUrl } from './publication.mts';
-import { versions } from './schema.mts';
+import { deletedLibraryThemeIds } from './library-deletions.mts';
+import { isPublishedVersion, publishedPreviewUrl, publishedWallpaperUrl } from './publication.mts';
+import { themes, versions } from './schema.mts';
 
 const library = new Map(entries.filter((entry) => !entry.builtIn && entry.versionId)
   .map((entry) => [entry.id, entry]));
@@ -19,6 +21,7 @@ export interface GalleryTheme {
   builtIn: boolean;
   appearance: Appearance;
   cover: string | null;
+  wallpaper?: string | null;
   palette?: Pick<Palette, 'background' | 'panel' | 'panelAlt' | 'line' | 'accent' | 'text'>;
   downloads: number;
   accent?: string;
@@ -27,22 +30,50 @@ export interface GalleryTheme {
   publishedAt?: string;
 }
 
-export const legacyThemes: GalleryTheme[] = gallery.legacy.map((entry) => ({
-  ...entry, description: '', appearance: isAppearance(entry.appearance) ? entry.appearance : 'auto',
-}));
+export function getLegacyThemes(): GalleryTheme[] {
+  return gallery.legacy.map((entry) => {
+    const cover = (entry.coverAsset ? publicThemeAssetUrl(entry.coverAsset) : undefined) ?? entry.cover;
+    const wallpaper = (entry.wallpaperAsset ? publicThemeAssetUrl(entry.wallpaperAsset) : undefined) ?? null;
+    return {
+      id: entry.id,
+      name: entry.name,
+      author: entry.author,
+      description: '',
+      source: entry.source,
+      license: entry.license,
+      builtIn: entry.builtIn,
+      appearance: isAppearance(entry.appearance) ? entry.appearance : 'auto',
+      cover: cover ?? null,
+      wallpaper,
+      palette: entry.palette,
+      downloads: entry.downloads,
+    };
+  });
+}
+
+export async function availableLegacyThemes(): Promise<GalleryTheme[]> {
+  const removed = await deletedLibraryThemeIds();
+  return getLegacyThemes().filter((theme) => theme.builtIn || !removed.has(theme.id));
+}
 
 function fromVersion(version: typeof versions.$inferSelect): GalleryTheme {
   return {
     id: version.themeId, name: version.name, author: version.author, description: version.description,
     source: version.source, license: version.license, builtIn: false, appearance: version.appearance, accent: version.accent,
-    cover: publishedPreviewUrl(version.id), downloads: version.downloads, versionId: version.id,
+    cover: publishedPreviewUrl(version.id),
+    wallpaper: publishedWallpaperUrl(version.id),
+    downloads: version.downloads, versionId: version.id,
     number: version.number, publishedAt: version.reviewedAt?.toISOString(),
   };
 }
 
 export async function catalogThemes(): Promise<GalleryTheme[]> {
-  if (!process.env.DATABASE_URL) return legacyThemes;
-  const rows = await getDb().select().from(versions).where(eq(versions.status, 'approved')).orderBy(desc(versions.number));
+  if (!process.env.DATABASE_URL) return getLegacyThemes();
+  const [legacy, rows] = await Promise.all([
+    availableLegacyThemes(),
+    getDb().select(getTableColumns(versions)).from(versions).innerJoin(themes, eq(themes.id, versions.themeId))
+      .where(and(eq(versions.status, 'approved'), eq(themes.deleting, false))).orderBy(desc(versions.number)),
+  ]);
   const latest = new Map<string, GalleryTheme>();
   for (const version of rows) {
     if (!latest.has(version.themeId) && isPublishedVersion(version)) {
@@ -50,7 +81,7 @@ export async function catalogThemes(): Promise<GalleryTheme[]> {
     }
   }
   const published = [...latest.values()].sort((left, right) => (right.publishedAt ?? '').localeCompare(left.publishedAt ?? ''));
-  return [...published, ...legacyThemes];
+  return [...published, ...legacy];
 }
 
 export function libraryDescriptor(id: string) {
