@@ -20,7 +20,7 @@ export function Gallery({ themes }: { themes: GalleryTheme[] }) {
       .some((part) => part.toLocaleLowerCase().includes(term)))
       && (appearance === 'all' || theme.appearance === appearance)
       && (source === 'all' || (source === 'built-in' && theme.builtIn)
-        || (source === 'library' && !theme.builtIn) || (source === 'zip' && theme.versionId)));
+        || (source === 'library' && !theme.builtIn && !theme.versionId) || (source === 'zip' && !theme.builtIn)));
     if (sort === 'popular') return list.sort((left, right) => right.downloads - left.downloads);
     if (sort === 'new') return list.sort((left, right) => (right.publishedAt ?? '').localeCompare(left.publishedAt ?? ''));
     return list.sort((left, right) => Number(Boolean(right.cover)) - Number(Boolean(left.cover)));
@@ -61,8 +61,14 @@ export function Gallery({ themes }: { themes: GalleryTheme[] }) {
             <Link className="theme-card" key={theme.id} href={`/gallery/${encodeURIComponent(theme.id)}`} prefetch={false}>
               <Cover image={theme.cover} palette={theme.palette} seed={theme.id} />
               <div className="theme-caption">
-                <div><h3>{theme.name}</h3><p>{theme.author}</p></div>
-                <span>{theme.builtIn ? '内置' : theme.versionId ? modes[theme.appearance] : '主题库'}</span>
+                <div className="theme-title">
+                  <div><h3>{theme.name}</h3><p>{theme.author}</p></div>
+                  <span>{theme.builtIn ? '内置' : theme.versionId ? modes[theme.appearance] : '主题库'}</span>
+                </div>
+                <dl className="theme-stats">
+                  <div><dt>下载</dt><dd>{theme.downloads.toLocaleString('zh-CN')}</dd></div>
+                  <div><dt>收藏</dt><dd>{theme.favorites.toLocaleString('zh-CN')}</dd></div>
+                </dl>
               </div>
             </Link>
           ))}

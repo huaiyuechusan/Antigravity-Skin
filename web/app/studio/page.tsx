@@ -1,6 +1,6 @@
 import { headers } from 'next/headers';
 import { Studio } from '../../components/studio';
-import { currentUser, loginEnabled } from '../../lib/auth.mts';
+import { currentUser, loginProviders } from '../../lib/auth.mts';
 import { availableLegacyThemes } from '../../lib/catalog.mts';
 import { authorVersions } from '../../lib/community.mts';
 import type { DraftInfo } from '../../lib/studio.mts';
@@ -24,7 +24,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
     <main className="frame inner-page studio-page">
       <div className="page-heading"><h1>{revision ? `更新「${revision.name}」` : '主题工作室'}</h1>
         <p className="muted">调整壁纸、焦点和明暗配色，即时查看在工作区中的效果。</p></div>
-      <Studio key={revision?.themeId ?? 'new'} revision={revision} signedIn={Boolean(user)} loginAvailable={loginEnabled()} sample={sample} />
+      <Studio key={revision?.themeId ?? 'new'} revision={revision} signedIn={Boolean(user)} providers={loginProviders()} sample={sample} />
     </main>
   );
 }

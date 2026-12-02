@@ -18,11 +18,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\web.ps1 -Task 
 ## 配置投稿与审核
 
 1. 创建 Supabase Free 项目。从项目的 PostgreSQL 连接面板取得连接字符串并填入 `DATABASE_URL`。运行 `scripts/web.ps1 -Task db:migrate` 创建业务表、`theme-submissions` 私有桶以及 `theme-assets` 公开桶。`SUPABASE_URL` 和 `SUPABASE_STORAGE_KEY` 使用该项目地址和服务端密钥；运行 `scripts/web.ps1 -Task sync:assets` 可将全部内置与主题库主题的原始壁纸和预览图上传至 `theme-assets` 公开桶。
-2. 创建 GitHub OAuth 应用，回调地址为 `${SITE_URL}/api/auth/callback/github`。填入 `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET`、`SITE_URL` 和随机生成的 `BETTER_AUTH_SECRET`。将审核员的 GitHub 数字账号 ID 填入 `REVIEWER_GITHUB_IDS`，多个账号用英文逗号分隔。
+2. 设置 `SITE_URL` 和随机生成的 `BETTER_AUTH_SECRET`。创建 GitHub OAuth App 时使用 `${SITE_URL}/api/auth/callback/github`，填入 `GITHUB_CLIENT_ID` 和 `GITHUB_CLIENT_SECRET`。在 Linux DO Connect 申请应用接入时使用 `${SITE_URL}/api/auth/callback/linuxdo`，填入 `LINUXDO_CLIENT_ID` 和 `LINUXDO_CLIENT_SECRET`。每个平台单独配置即可启用其登录按钮。审核员使用 GitHub 登录，数字账号 ID 填入 `REVIEWER_GITHUB_IDS`，多个账号用英文逗号分隔。
 3. 配置公开的 `GITHUB_RELEASE_REPOSITORY`、专用于主题附件的 `GITHUB_RELEASE_TAG` 和具有目标仓库 Contents 写权限的 `GITHUB_RELEASE_TOKEN`。如果该 Release 尚未创建，首次审核通过时网站会创建它，客户端下载页仍指向最新的客户端正式版。目标 Release 需要允许追加附件。同版本 ZIP 使用固定文件名和 SHA-256，以便审核重试时复用已传文件。设置 `GITHUB_DELETE_RELEASE_ASSETS_ON_WITHDRAW=true` 后，下架主题时会删除对应版本的 Release ZIP 附件；令牌需要具备删除附件的权限。
 4. 根据 `.env.example` 在 `web/.env.local` 设置本地变量。部署时将变量配置到 Node.js 网站的运行环境。`WEB_DEPLOY_HOOK_URL` 可选，用于在审核通过和下架时额外触发部署。
 
-升级已有站点时，先运行 `scripts/web.ps1 -Task db:migrate`，应用广场设置与主题删除迁移。
+升级已有站点时，先运行 `scripts/web.ps1 -Task db:migrate`，应用广场设置、主题删除和统计迁移。
+
+主题广场显示本站下载和收藏数。下载 ZIP 与通过本站安装接口获取主题包会计入下载数。用户可在详情页登录后收藏，每个账号对同一主题计一次。
 
 待审 ZIP 存在 Supabase 私有桶，预览仅对审核员开放。通过后 ZIP 上载到 GitHub Releases，同时将原始壁纸和预览图写入 Supabase `theme-assets` 公开桶，驳回或通过后清理私有副本。审核通过后，已发布版本即可在广场查看、查看原图、下载和一键换肤，图片直接由 Supabase 提供而不存储在网站服务器本地。管理员下架后，广场和本站的预览、原图、下载、安装入口随即关闭并清理 Supabase 公开桶内对应图片；启用 `GITHUB_DELETE_RELEASE_ASSETS_ON_WITHDRAW=true` 时还会删除该主题所有已发布版本的 Release ZIP 附件，但不会删除仓库或 Release 本身。
 

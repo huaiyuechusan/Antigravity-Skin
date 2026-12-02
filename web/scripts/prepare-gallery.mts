@@ -37,9 +37,9 @@ const [catalogText, docs] = await Promise.all([
   readFile(new URL('assets/catalog.json', root), 'utf8'),
   readFile(new URL('README.md', root), 'utf8'),
 ]);
-const sources = new Map([...docs.matchAll(/^\|\s*(?:\d+\s*\|\s*)?\[([^\]]+)\]\((https:\/\/dreamskin\.cc\/themes\/(ver_[0-9a-f]{20}))\)\s*\|\s*([^|]+)\|\s*(?:(\d+)\s*\|\s*)?([^|]+)\|/gm)]
-  .map(([, name, source, version, author, downloads, license]) => [
-    version!, { name: name!, source: source!, author: author!.trim(), license: license!.trim().replaceAll('`', ''), downloads: Number(downloads || 0) },
+const sources = new Map([...docs.matchAll(/^\|\s*(?:\d+\s*\|\s*)?\[([^\]]+)\]\((https:\/\/dreamskin\.cc\/themes\/(ver_[0-9a-f]{20}))\)\s*\|\s*([^|]+)\|\s*(?:\d+\s*\|\s*)?([^|]+)\|/gm)]
+  .map(([, name, source, version, author, license]) => [
+    version!, { name: name!, source: source!, author: author!.trim(), license: license!.trim().replaceAll('`', '') },
   ]));
 const redistributablePreviews = new Set([
   'milky-way', 'jian-xi-yang-theme',

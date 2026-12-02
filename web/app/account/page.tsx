@@ -1,7 +1,7 @@
 import { headers } from 'next/headers';
 import Link from 'next/link';
 import { Login, Logout } from '../../components/login';
-import { currentUser, loginEnabled } from '../../lib/auth.mts';
+import { currentUser, loginProviders } from '../../lib/auth.mts';
 import { authorVersions } from '../../lib/community.mts';
 import { isPublishedVersion } from '../../lib/publication.mts';
 
@@ -11,6 +11,7 @@ export const metadata = { title: '我的投稿' };
 export default async function AccountPage() {
   const user = await currentUser(await headers());
   const items = user ? await authorVersions(user.id) : [];
+  const providers = loginProviders();
   const status = { pending: '待审核', approved: '已发布', rejected: '已驳回', withdrawn: '已下架' };
   return (
     <main className="frame inner-page account-page">
@@ -18,7 +19,7 @@ export default async function AccountPage() {
       {!user ? (
         <section className="panel gate">
           <h2>登录后查看投稿</h2>
-          {loginEnabled() ? <Login next="/account" /> : <p className="muted">本站的 GitHub 登录尚未配置。</p>}
+          {providers.length ? <Login providers={providers} next="/account" /> : <p className="muted">社区登录尚未配置。</p>}
         </section>
       ) : (
         <>

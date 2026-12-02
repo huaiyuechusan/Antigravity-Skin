@@ -19,7 +19,7 @@ import { findPublishedVersion } from './publication.mts';
 import {
   deleteReleaseAssets, deleteReleaseAssetsOnWithdraw, publishZip, releasedPackage, releaseWriteLock, themeReleaseAssetUrls,
 } from './releases.mts';
-import { reviewLog, themes, versions } from './schema.mts';
+import { reviewLog, themeFavorites, themes, versions } from './schema.mts';
 import { deleteSubmission, readSubmission, saveSubmission } from './uploads.mts';
 
 function text(data: FormData, field: string, limit: number, required = true): string {
@@ -111,10 +111,20 @@ export async function authorVersions(ownerId: string, themeId?: string) {
     .orderBy(desc(versions.createdAt)).limit(themeId ? 1 : 100).then((rows) => rows.map(({ version }) => version));
 }
 
-export async function moderationQueue() {
-  return getDb().select(getTableColumns(versions)).from(versions).innerJoin(themes, eq(themes.id, versions.themeId))
-    .where(eq(themes.deleting, false))
-    .orderBy(sql`${versions.status} = 'pending' desc`, desc(versions.createdAt)).limit(250);
+export async function moderationQueue(status: (typeof versions.$inferSelect)['status'], requestedPage: number) {
+  const pageSize = 12;
+  const matching = and(eq(themes.deleting, false), eq(versions.status, status));
+  return getDb().transaction(async (tx) => {
+    const [summary] = await tx.select({ total: count() }).from(versions)
+      .innerJoin(themes, eq(themes.id, versions.themeId)).where(matching);
+    const total = summary?.total ?? 0;
+    const pageCount = Math.max(1, Math.ceil(total / pageSize));
+    const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? Math.min(requestedPage, pageCount) : 1;
+    const items = await tx.select(getTableColumns(versions)).from(versions)
+      .innerJoin(themes, eq(themes.id, versions.themeId)).where(matching)
+      .orderBy(desc(versions.createdAt), desc(versions.id)).limit(pageSize).offset((page - 1) * pageSize);
+    return { items, total, page, pageCount };
+  }, { isolationLevel: 'repeatable read', accessMode: 'read only' });
 }
 
 export async function themesAwaitingDeletion() {
@@ -151,6 +161,7 @@ export async function deleteCommunityTheme(id: unknown) {
     const themeVersions = eq(versions.themeId, id);
     await tx.delete(reviewLog).where(inArray(reviewLog.versionId, tx.select({ id: versions.id }).from(versions).where(themeVersions)));
     await tx.delete(versions).where(themeVersions);
+    await tx.delete(themeFavorites).where(eq(themeFavorites.themeId, id));
     await tx.delete(themes).where(eq(themes.id, id));
   });
 }

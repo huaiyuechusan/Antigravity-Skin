@@ -31,11 +31,13 @@ export async function findPublishedVersion(id: string) {
   if (version && isPublishedVersion(version)) return version;
 }
 
-export async function downloadDescriptor(id: string) {
+export async function communityDownloadDescriptor(id: string, recordDownload: boolean) {
   const version = await findPublishedVersion(id);
   if (!version) return;
-  const [download] = await getDb().update(versions).set({ downloads: sql`${versions.downloads} + 1` })
-    .where(and(approvedVersionFilter(id), eq(versions.assetUrl, version.assetUrl))).returning({ id: versions.id });
-  if (!download) return;
+  if (recordDownload) {
+    const [download] = await getDb().update(versions).set({ downloads: sql`${versions.downloads} + 1` })
+      .where(and(approvedVersionFilter(id), eq(versions.assetUrl, version.assetUrl))).returning({ id: versions.id });
+    if (!download) return;
+  }
   return { versionId: id, themeId: version.themeId, url: version.assetUrl, sha256: version.sha256, bytes: version.bytes };
 }

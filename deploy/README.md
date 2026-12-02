@@ -71,3 +71,4 @@ sudo ./deploy-server.sh
 - `curl -fsS http://127.0.0.1:18081/api/health` 返回 `{"ok":true}`
 - 浏览器访问 `https://skin.aigpt4.top/gallery`，确认 62 套主题封面图片地址均指向 `https://<supabase>/storage/v1/object/public/theme-assets/legacy/previews/...`，详情页「查看原图」指向 `legacy/wallpapers/...`
 - 在 GitHub OAuth App 设置中将 **Authorization callback URL** 更新为 `https://skin.aigpt4.top/api/auth/callback/github`
+- 在 Linux DO Connect 应用接入设置中将回调地址设为 `https://skin.aigpt4.top/api/auth/callback/linuxdo`，并在服务端 `.env` 设置 `LINUXDO_CLIENT_ID` 与 `LINUXDO_CLIENT_SECRET`。打开 `/login` 检查已配置的登录入口。

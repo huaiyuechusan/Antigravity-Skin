@@ -2,29 +2,43 @@
 
 import { createAuthClient } from 'better-auth/react';
 import { useState } from 'react';
+import type { LoginProvider } from '../lib/auth.mts';
 
 const authClient = createAuthClient();
+const providerNames = { linuxdo: 'Linux DO', github: 'GitHub' } satisfies Record<LoginProvider, string>;
 
-export function Login({ next, before }: { next: string; before?: () => Promise<void> }) {
+export function Login({ providers, next, before }: {
+  providers: readonly LoginProvider[];
+  next: string;
+  before?: () => Promise<void>;
+}) {
   const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<LoginProvider>();
+
+  async function signIn(provider: LoginProvider) {
+    setPending(provider);
+    setMessage('');
+    try {
+      await before?.();
+      const { error } = await authClient.signIn.social({ provider, callbackURL: next, errorCallbackURL: '/login' });
+      if (error) throw new Error();
+    } catch {
+      setMessage(`${providerNames[provider]} 登录未能开始，请稍后重试。`);
+    } finally {
+      setPending(undefined);
+    }
+  }
+
   return (
-    <>
-      <button type="button" className="button primary" disabled={busy} onClick={async () => {
-        setBusy(true);
-        setMessage('');
-        try {
-          await before?.();
-          const { error } = await authClient.signIn.social({ provider: 'github', callbackURL: next });
-          if (error) throw new Error();
-        } catch {
-          setMessage('GitHub 登录未能开始，请稍后重试。');
-        } finally {
-          setBusy(false);
-        }
-      }}>{busy ? '正在登录…' : '使用 GitHub 登录'}</button>
+    <div className="login-options">
+      {providers.map((provider, index) => (
+        <button key={provider} type="button" className={`button ${index === 0 ? 'primary' : 'secondary'}`}
+          disabled={Boolean(pending)} onClick={() => void signIn(provider)}>
+          {pending === provider ? '正在跳转…' : `使用 ${providerNames[provider]} 登录`}
+        </button>
+      ))}
       {message && <p className="error" role="alert">{message}</p>}
-    </>
+    </div>
   );
 }
 

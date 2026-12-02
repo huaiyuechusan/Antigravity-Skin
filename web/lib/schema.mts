@@ -1,4 +1,4 @@
-import { index, integer, pgEnum, pgTable, text, timestamp, unique, uuid, boolean } from 'drizzle-orm/pg-core';
+import { index, integer, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid, boolean } from 'drizzle-orm/pg-core';
 
 const instant = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -105,3 +105,16 @@ export const libraryDeletions = pgTable('skin_library_deletion', {
   image: text('image').notNull(),
   completed: boolean('completed').notNull().default(false),
 });
+
+export const libraryDownloads = pgTable('skin_library_download', {
+  themeId: text('theme_id').primaryKey(),
+  downloads: integer('downloads').notNull().default(0),
+});
+
+export const themeFavorites = pgTable('skin_theme_favorite', {
+  themeId: text('theme_id').notNull(),
+  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+}, (table) => [
+  primaryKey({ columns: [table.themeId, table.userId] }),
+  index('skin_theme_favorite_user_idx').on(table.userId),
+]);

@@ -1,10 +1,17 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { getImageProps } from 'next/image';
 import Link from 'next/link';
+import { Suspense } from 'react';
 import projectIcon from '../../docs/images/project-icon.png';
 import { Navigation } from '../components/navigation';
 import { SiteAppearance } from '../components/site-appearance';
+import { currentUser } from '../lib/auth.mts';
 import './site.css';
+
+const repository = 'huaiyuechusan/Antigravity-Skin';
+const repositoryURL = `https://github.com/${repository}`;
+const compactCount = new Intl.NumberFormat('zh-CN', { notation: 'compact', maximumFractionDigits: 1 });
 
 const { props: projectIconProps } = getImageProps({
   src: projectIcon, alt: '', width: 30, height: 30, loading: 'eager',
@@ -22,6 +29,48 @@ const initializeAppearance = `try {
   if (appearance === 'light' || appearance === 'dark') document.documentElement.dataset.theme = appearance;
 } catch {}`;
 
+function RepositoryLink({ stars }: { stars?: number }) {
+  const label = stars === undefined ? 'GitHub 仓库' : `GitHub 仓库，${stars.toLocaleString('zh-CN')} 颗星`;
+  return (
+    <a className="button compact secondary header-repository" href={repositoryURL} aria-label={label} title={label}>
+      GitHub
+      {stars !== undefined && <span className="repository-stars" aria-hidden="true">★ {compactCount.format(stars)}</span>}
+    </a>
+  );
+}
+
+async function RepositoryStars() {
+  try {
+    const response = await fetch(`https://api.github.com/repos/${repository}`, {
+      headers: { Accept: 'application/vnd.github+json' },
+      next: { revalidate: 900 },
+      signal: AbortSignal.timeout(2500),
+    });
+    if (response.ok) {
+      const { stargazers_count: stars } = await response.json() as { stargazers_count?: number };
+      if (typeof stars === 'number' && Number.isSafeInteger(stars) && stars >= 0) return <RepositoryLink stars={stars} />;
+    } else {
+      await response.body?.cancel();
+    }
+  } catch {
+    // The repository link remains available when the public API is unreachable.
+  }
+  return <RepositoryLink />;
+}
+
+function AccountLink({ signedIn = false }: { signedIn?: boolean }) {
+  return (
+    <Link className="button compact primary header-account" href={signedIn ? '/account' : '/login'}>
+      {signedIn ? '账号' : '登录'}
+    </Link>
+  );
+}
+
+async function HeaderAccount() {
+  const user = await currentUser(await headers()).catch(() => undefined);
+  return <AccountLink signedIn={Boolean(user)} />;
+}
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="zh-CN" suppressHydrationWarning>
@@ -33,19 +82,18 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <img {...projectIconProps} className="brand-mark" />
               <span>Antigravity <strong>Skin</strong></span>
             </Link>
-            <Navigation />
+            <Navigation downloadURL={`${repositoryURL}/releases/latest`} />
             <div className="header-actions">
+              <Suspense fallback={<RepositoryLink />}><RepositoryStars /></Suspense>
               <SiteAppearance storageKey={appearanceKey} />
-              <a className="button compact secondary header-download" href="https://github.com/huaiyuechusan/Antigravity-Skin/releases/latest">
-                获取客户端
-              </a>
+              <Suspense fallback={<AccountLink />}><HeaderAccount /></Suspense>
             </div>
           </div>
         </header>
         {children}
         <footer className="frame site-footer">
           <span>Antigravity Skin</span>
-          <a href="https://github.com/huaiyuechusan/Antigravity-Skin">GitHub</a>
+          <a href={repositoryURL}>GitHub</a>
         </footer>
       </body>
     </html>

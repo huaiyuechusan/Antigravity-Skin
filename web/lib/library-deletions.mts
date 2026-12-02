@@ -5,7 +5,7 @@ import { getDb } from './db.mts';
 import { clearGalleryTheme } from './gallery-settings.mts';
 import { HttpError } from './http.mts';
 import { deleteReleaseAssets } from './releases.mts';
-import { libraryDeletions } from './schema.mts';
+import { libraryDeletions, libraryDownloads, themeFavorites } from './schema.mts';
 
 type LibraryEntry = { versionId?: string; image: string };
 type LibraryReader = Pick<ReturnType<typeof getDb>, 'select'>;
@@ -81,6 +81,8 @@ export async function deleteLibraryTheme(id: string, entry?: LibraryEntry) {
     await deleteReleaseAssets([libraryPackageUrl(prepared.versionId)], tx);
     await deletePublicThemeArtwork(legacyPreviewAssetPath(prepared.versionId), legacyWallpaperAssetPath(prepared.versionId, prepared.image));
     await clearGalleryTheme(tx, id);
+    await tx.delete(libraryDownloads).where(eq(libraryDownloads.themeId, id));
+    await tx.delete(themeFavorites).where(eq(themeFavorites.themeId, id));
     await tx.update(libraryDeletions).set({ completed: true }).where(eq(libraryDeletions.themeId, id));
   });
 }

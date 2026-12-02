@@ -6,11 +6,12 @@ import {
   blankDraft, exportTheme, normalizeWallpaper, restoreDraft, saveDraft, type Draft, type DraftInfo, type Swatches,
 } from '../lib/studio.mts';
 import { Login } from './login';
+import type { LoginProvider } from '../lib/auth.mts';
 
 const colorLabels: Record<keyof Swatches, string> = { background: '背景', panel: '面板', accent: '强调色', text: '文字' };
 
-export function Studio({ revision, signedIn, loginAvailable, sample }: {
-  revision?: DraftInfo; signedIn: boolean; loginAvailable: boolean; sample?: string;
+export function Studio({ revision, signedIn, providers, sample }: {
+  revision?: DraftInfo; signedIn: boolean; providers: readonly LoginProvider[]; sample?: string;
 }) {
   const draftKey = revision?.themeId ?? 'new';
   const [draft, updateDraft] = useState(() => blankDraft(revision));
@@ -214,7 +215,7 @@ export function Studio({ revision, signedIn, loginAvailable, sample }: {
           </label>
           {signedIn ? <button className="button primary" type="submit" disabled={!ready || Boolean(working)}>
             {working === 'submit' ? '正在提交…' : '提交审核'}
-          </button> : loginAvailable ? <Login next={revision ? `/studio?theme=${revision.themeId}` : '/studio'}
+          </button> : providers.length ? <Login providers={providers} next={revision ? `/studio?theme=${revision.themeId}` : '/studio'}
             before={() => saveDraft(draftKey, draft).catch(() => undefined)} />
             : <p className="muted small">配置社区登录后即可投稿。工作室可直接导出 ZIP。</p>}
           {working === 'submit' && <p className="muted small" role="status">正在上传到审核队列。</p>}

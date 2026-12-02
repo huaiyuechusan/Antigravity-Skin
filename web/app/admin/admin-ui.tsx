@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Login } from '../../components/login';
-import { loginEnabled } from '../../lib/auth.mts';
+import { loginProviders } from '../../lib/auth.mts';
 
 const sections = [
   { href: '/admin', label: '主题审核' },
@@ -22,12 +22,13 @@ export function AdminNavigation({ current }: { current: AdminSection }) {
 }
 
 export function ReviewerGate({ signedIn, next }: { signedIn: boolean; next: AdminSection }) {
+  const githubAvailable = loginProviders().includes('github');
   return (
     <section className="panel gate">
       <h2>需要审核员权限</h2>
-      {!signedIn && loginEnabled() ? <Login next={next} /> : <p className="muted">
-        {signedIn ? '当前 GitHub 账号未获审核权限。' : '配置 GitHub 登录和审核员账号后可访问。'}
-      </p>}
+      {signedIn && <p className="muted">当前账号未获审核权限。</p>}
+      {githubAvailable ? <Login providers={['github']} next={next} />
+        : <p className="muted">配置 GitHub 登录和审核员账号后可访问。</p>}
     </section>
   );
 }
