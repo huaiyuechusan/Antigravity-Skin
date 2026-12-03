@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { libraryVersionIdPattern } from './library-release.mjs';
-import { isAppearance, maxPreviewBytes, sha256Pattern, themeObject, type Appearance, type Palette } from './theme-package.mjs';
+import { isAppearance, maxPreviewBytes, sha256Pattern, themeObject, type Appearance, type Palette, type SurfaceStyle } from './theme-package.mjs';
 import type { WallpaperKind } from './wallpaper-library.mjs';
 import type { WallpaperMedia } from './wallpaper-media.mjs';
 
@@ -58,6 +58,7 @@ export interface ThemeDefinition extends ThemeOption {
   narrowFocusX: number;
   startupMotion: string;
   overlay?: number;
+  surfaceStyle?: SurfaceStyle;
 }
 
 export interface ActiveTheme {
@@ -102,7 +103,8 @@ export function readLibraryEntry(input: unknown, id: string): LibraryEntry {
 const assets = new URL('../assets/', import.meta.url);
 const rgbaColor = /^rgba\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(?:0|0?\.\d+|1(?:\.0+)?)\s*\)$/;
 const startupMotions = new Set(['mist', 'moonlight', 'sunlight', 'rain', 'pop', 'tide']);
-type ThemeLook = Pick<ThemeDefinition, 'appearance' | 'colors' | 'darkColors' | 'focusX' | 'focusY' | 'narrowFocusX' | 'overlay'>;
+type ThemeLook = Pick<ThemeDefinition,
+  'appearance' | 'colors' | 'darkColors' | 'focusX' | 'focusY' | 'narrowFocusX' | 'overlay' | 'surfaceStyle'>;
 const neutralLook: ThemeLook = {
   appearance: 'auto',
   focusX: 0.5,
@@ -265,6 +267,14 @@ function themeStylesheet(id: string, theme: ThemeLook, css: string, whale: boole
     if (theme.overlay !== undefined) {
       const shade = `rgb(0 0 0 / ${theme.overlay})`;
       variables.push(`  --skin-wash: linear-gradient(${shade}, ${shade});`);
+    }
+    if (theme.surfaceStyle === 'solid-sidebar') {
+      variables.push(
+        '  --skin-sidebar-background: var(--skin-panel);',
+        '  --skin-sidebar-radius: 12px;',
+        '  --skin-sidebar-backdrop: none;',
+        '  --skin-composer-focus-border: var(--skin-accent);',
+      );
     }
   }
   return `body.theme-standalone {

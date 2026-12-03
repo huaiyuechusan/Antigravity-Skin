@@ -63,12 +63,12 @@ export async function readCommunityVersion(version: CommunityVersion): Promise<T
   const [json, preview] = await Promise.all([
     readSmallFile(join(path, 'theme.json'), 8192), readSmallFile(join(path, 'preview.jpg'), maxPreviewBytes),
   ]);
-  const { id, name, image, appearance, art, colors, darkColors } = readPackageTheme(JSON.parse(json.toString('utf8')));
+  const { id, name, image, appearance, art, colors, darkColors, surfaceStyle } = readPackageTheme(JSON.parse(json.toString('utf8')));
   if (id !== version.id || preview[0] !== 255 || preview[1] !== 216) throw new Error('已安装的社区主题数据无效。');
   const baseColors = appearance === 'dark' ? darkColors : colors;
   return {
     id, name, directory, image, appearance, colors: baseColors, darkColors, accent: baseColors.accent,
-    preview: preview.toString('base64'), ...art, narrowFocusX: art.focusX, startupMotion: 'glow',
+    preview: preview.toString('base64'), ...art, narrowFocusX: art.focusX, startupMotion: 'glow', surfaceStyle,
   };
 }
 

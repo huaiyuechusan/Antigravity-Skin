@@ -10,6 +10,7 @@ export const paletteKeys = [
 ] as const;
 export type Palette = Record<typeof paletteKeys[number], string>;
 export type Appearance = 'light' | 'dark' | 'auto';
+export type SurfaceStyle = 'solid-sidebar';
 
 export interface PackageTheme {
   schemaVersion: 1;
@@ -20,6 +21,7 @@ export interface PackageTheme {
   art: { focusX: number; focusY: number; overlay: number };
   colors: Palette;
   darkColors: Palette;
+  surfaceStyle?: SurfaceStyle;
 }
 
 const files = ['theme.json', 'background.jpg', 'preview.jpg'] as const;
@@ -55,17 +57,19 @@ function readPalette(value: unknown): Palette {
 }
 
 export function readPackageTheme(input: unknown): PackageTheme {
-  const { schemaVersion, id, name, image, appearance, art, colors, darkColors } = themeObject(input);
+  const { schemaVersion, id, name, image, appearance, art, colors, darkColors, surfaceStyle } = themeObject(input);
   if (schemaVersion !== 1 || image !== 'background.jpg' || typeof id !== 'string' || !communityIdPattern.test(id)
     || typeof name !== 'string' || !name.trim() || name.trim().length > 80 || /[\u0000-\u001f\u007f]/.test(name)
     || !isAppearance(appearance)) {
     throw new Error('主题名称、标识或格式无效。');
   }
+  if (surfaceStyle !== undefined && surfaceStyle !== 'solid-sidebar') throw new Error('主题面板样式无效。');
   const { focusX, focusY, overlay } = themeObject(art);
   return {
     schemaVersion, id, name: name.trim(), image, appearance,
     art: { focusX: unit(focusX), focusY: unit(focusY), overlay: unit(overlay) },
     colors: readPalette(colors), darkColors: readPalette(darkColors),
+    ...(surfaceStyle === undefined ? {} : { surfaceStyle }),
   };
 }
 
