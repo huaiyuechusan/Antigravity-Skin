@@ -63,7 +63,7 @@ export function publicThemeAssetUrl(assetPath: string): string | undefined {
   return `${origin}/storage/v1/object/public/${themeAssetsBucket()}/${assetPath}`;
 }
 
-function storageHeaders(key: string, extra?: Record<string, string>): Record<string, string> {
+export function storageHeaders(key: string, extra?: Record<string, string>): Record<string, string> {
   const headers: Record<string, string> = { apikey: key, ...extra };
   if (key.startsWith('eyJ')) headers.Authorization = `Bearer ${key}`;
   return headers;

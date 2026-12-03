@@ -1,10 +1,10 @@
 import { eq, sql } from 'drizzle-orm';
-import { libraryPackageUrl, libraryVersionIdPattern } from '../../desktop/src/library-release.mts';
+import { libraryVersionIdPattern } from '../../desktop/src/library-package.mts';
 import { deletePublicThemeArtwork, legacyPreviewAssetPath, legacyWallpaperAssetPath, supabaseOrigin } from './assets.mts';
 import { getDb } from './db.mts';
 import { clearGalleryTheme } from './gallery-settings.mts';
 import { HttpError } from './http.mts';
-import { deleteReleaseAssets } from './releases.mts';
+import { deleteLibraryPack } from './library-packs.mts';
 import { libraryDeletions, libraryDownloads, themeFavorites } from './schema.mts';
 
 type LibraryEntry = { versionId?: string; image: string };
@@ -47,10 +47,10 @@ export async function lockActiveLibraryTheme(tx: LibraryTransaction, id: string)
   return !(await libraryDeletion(tx, id));
 }
 
-export async function withActiveLibraryTheme(id: string, operation: (tx?: LibraryTransaction) => Promise<void>) {
+export async function withActiveLibraryTheme(id: string, operation: () => Promise<void>) {
   if (!process.env.DATABASE_URL) return operation();
   await getDb().transaction(async (tx) => {
-    if (await lockActiveLibraryTheme(tx, id)) await operation(tx);
+    if (await lockActiveLibraryTheme(tx, id)) await operation();
   });
 }
 
@@ -66,8 +66,9 @@ export async function deleteLibraryTheme(id: string, entry?: LibraryEntry) {
     if (!versionId || !image || !libraryVersionIdPattern.test(versionId)) {
       throw new HttpError(404, '该主题没有可删除的主题库 ZIP。');
     }
-    if (!process.env.GITHUB_RELEASE_TOKEN) throw new HttpError(503, 'GitHub Releases 发布配置尚未完成。');
-    if (!supabaseOrigin() || !process.env.SUPABASE_STORAGE_KEY?.trim()) throw new HttpError(503, '素材存储尚未配置。');
+    if (!supabaseOrigin()?.startsWith('https://') || !process.env.SUPABASE_STORAGE_KEY?.trim()) {
+      throw new HttpError(503, 'Supabase 主题存储尚未配置。');
+    }
     if (record) return record;
     const [marked] = await tx.insert(libraryDeletions).values({ themeId: id, versionId, image }).returning();
     if (!marked) throw new Error('Library removal was not recorded.');
@@ -78,7 +79,7 @@ export async function deleteLibraryTheme(id: string, entry?: LibraryEntry) {
   await db.transaction(async (tx) => {
     await tx.execute(libraryThemeLock(id));
     if ((await libraryDeletion(tx, id))?.completed) return;
-    await deleteReleaseAssets([libraryPackageUrl(prepared.versionId)], tx);
+    await deleteLibraryPack(prepared.versionId);
     await deletePublicThemeArtwork(legacyPreviewAssetPath(prepared.versionId), legacyWallpaperAssetPath(prepared.versionId, prepared.image));
     await clearGalleryTheme(tx, id);
     await tx.delete(libraryDownloads).where(eq(libraryDownloads.themeId, id));

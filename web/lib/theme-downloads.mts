@@ -1,8 +1,8 @@
 import { sql } from 'drizzle-orm';
-import { libraryPackageUrl } from '../../desktop/src/library-release.mts';
 import { libraryDescriptor } from './catalog.mts';
 import { getDb } from './db.mts';
 import { isDeletedLibraryTheme, lockActiveLibraryTheme } from './library-deletions.mts';
+import { libraryPackageUrl } from './library-packs.mts';
 import { communityDownloadDescriptor } from './publication.mts';
 import { libraryDownloads } from './schema.mts';
 

@@ -4,9 +4,9 @@ import { join, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import {
-  downloadReleaseZip, installedVersion, saveCommunityVersion, versionPath, type CommunityVersion,
+  boundedBody, fetchThemeDescriptor, installedVersion, saveCommunityVersion, versionPath, type CommunityVersion,
 } from './community-theme.mjs';
-import { libraryPackageUrl, maxLibraryPackageBytes } from './library-release.mjs';
+import { libraryPackagePath, maxLibraryPackageBytes } from './library-package.mjs';
 import { communityThemeData, pluginData, readSelection, writePreference } from './preferences.mjs';
 import {
   catalogImage, catalogThemeDirectory, findLibraryEntry, isLibraryThemeId, loadCatalogTheme, readCatalogEntries,
@@ -45,7 +45,14 @@ export async function downloadLibraryTheme(id: string): Promise<CommunityVersion
   if (!isLibraryThemeId(id)) throw new Error('主题库标识无效。');
   const entry = await findLibraryEntry(id);
   if (!entry) throw new Error('当前客户端的主题库中找不到这套主题。');
-  const zip = await downloadReleaseZip(libraryPackageUrl(entry.versionId), maxLibraryPackageBytes, AbortSignal.timeout(45_000));
+  const signal = AbortSignal.timeout(45_000);
+  const descriptor = await fetchThemeDescriptor(id, signal);
+  if (descriptor.id !== id || descriptor.versionId !== entry.versionId || descriptor.packageSha256 !== entry.packageSha256
+    || typeof descriptor.url !== 'string') throw new Error('网站返回的主题库下载信息无效。请检查客户端版本。');
+  const url = new URL(descriptor.url);
+  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash
+    || url.pathname !== libraryPackagePath(entry.versionId)) throw new Error('网站返回的主题库下载地址无效。');
+  const zip = await boundedBody(await fetch(url, { signal, redirect: 'error' }), maxLibraryPackageBytes);
   if (await themeSha256(zip) !== entry.packageSha256) throw new Error('下载的原主题包 SHA-256 校验失败。');
   const archive = readStoredZip(zip, ['manifest.json', 'theme.json', entry.image], maxLibraryPackageBytes, ['theme.css']);
   const json = archive.get('theme.json')!;

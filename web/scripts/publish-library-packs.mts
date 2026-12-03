@@ -1,11 +1,9 @@
 import { readFile, stat } from 'node:fs/promises';
-import {
-  libraryReleaseRepository, libraryReleaseTag, libraryVersionIdPattern, maxLibraryPackageBytes,
-} from '../../desktop/src/library-release.mts';
+import { libraryPackageFilename, libraryVersionIdPattern, maxLibraryPackageBytes } from '../../desktop/src/library-package.mts';
 import { readStoredZip, sha256Pattern, themeSha256 } from '../../desktop/src/theme-package.mts';
 import { getDb } from '../lib/db.mts';
 import { deletedLibraryThemeIds, withActiveLibraryTheme } from '../lib/library-deletions.mts';
-import { publishZip, releaseWriteLock } from '../lib/releases.mts';
+import { publishLibraryPack } from '../lib/library-packs.mts';
 
 interface CatalogEntry {
   id: string;
@@ -18,13 +16,8 @@ interface CatalogEntry {
 const root = new URL('../../', import.meta.url);
 const cache = new URL('.build-env/cache/downloads/', root);
 
-if (!process.env.GITHUB_RELEASE_TOKEN || process.env.GITHUB_RELEASE_REPOSITORY !== libraryReleaseRepository
-  || (process.env.GITHUB_RELEASE_TAG ?? libraryReleaseTag) !== libraryReleaseTag) {
-  throw new Error(`Configure the GitHub Release credential for ${libraryReleaseRepository} (${libraryReleaseTag}).`);
-}
-
 async function readPack(entry: CatalogEntry): Promise<Buffer> {
-  const file = new URL(`${entry.versionId}.zip`, cache);
+  const file = new URL(libraryPackageFilename(entry.versionId), cache);
   const { size } = await stat(file);
   if (!size || size > maxLibraryPackageBytes) throw new Error(`${entry.id}: invalid ZIP size.`);
   const bytes = await readFile(file);
@@ -47,15 +40,16 @@ try {
   }
   console.log(`Validated ${library.length} library ZIPs.`);
 
+  let published = 0;
   const concurrency = 3;
   for (let offset = 0; offset < library.length; offset += concurrency) {
     const batch = library.slice(offset, offset + concurrency);
-    await Promise.all(batch.map((entry) => withActiveLibraryTheme(entry.id, async (tx) => {
+    await Promise.all(batch.map((entry) => withActiveLibraryTheme(entry.id, async () => {
       const bytes = await readPack(entry);
-      if (tx) await tx.execute(releaseWriteLock);
-      await publishZip(entry.versionId, bytes, entry.packageSha256, maxLibraryPackageBytes);
+      await publishLibraryPack(entry.versionId, bytes, entry.packageSha256);
+      published++;
     })));
-    console.log(`Published ${Math.min(offset + concurrency, library.length)} / ${library.length} library ZIPs.`);
+    console.log(`Verified ${published} / ${library.length} public Supabase library ZIPs.`);
   }
 } finally {
   if (process.env.DATABASE_URL) await getDb().$client.end();

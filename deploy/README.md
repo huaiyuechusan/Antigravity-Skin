@@ -5,17 +5,20 @@
 - 安装目录：`/home/project/antigravity-skin`
 - 域名：`https://skin.aigpt4.top`
 - 素材存储：Supabase Storage 公开桶 `theme-assets`（原图 `legacy/wallpapers/*`、`community/wallpapers/*`；预览图 `legacy/previews/*`、`community/previews/*`，服务端和 Docker 镜像不存图）
+- 主题库 ZIP 存储在 Supabase Storage 公开桶 `theme-packs`。网站的下载接口跳转到该桶，Windows 客户端 0.5.6 起从站点获取 Supabase 下载地址。
 
 ## 1. 本地构建与导出 Docker 镜像
 
 在项目根目录执行：
 
 ```powershell
-# 1. 如新增/变更内置主题或数据库迁移，可按需运行：
+# 1. 配置目标 Supabase 项目，应用迁移并发布主题库 ZIP。
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\web.ps1 -Task db:migrate
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\web.ps1 -Task publish:library
+# 2. 同步新增或变更主题的展示素材。
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\web.ps1 -Task sync:assets
 
-# 2. 构建 linux/amd64 镜像并导出到 dist/docker/antigravity-skin-web.tar.gz
+# 3. 构建 linux/amd64 镜像并导出到 dist/docker/antigravity-skin-web.tar.gz
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-docker.ps1
 ```
 

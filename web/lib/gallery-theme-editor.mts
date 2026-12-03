@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import { strFromU8, unzipSync } from 'fflate';
 import sharp from 'sharp';
 import deepseek from '../../assets/deepseek-whale/theme.json';
-import { libraryPackageUrl, maxLibraryPackageBytes } from '../../desktop/src/library-release.mts';
+import { maxLibraryPackageBytes } from '../../desktop/src/library-package.mts';
 import {
   communityIdPattern, isAppearance, maxThemePackageBytes, readThemePackage, themeSha256,
 } from '../../desktop/src/theme-package.mts';
@@ -11,6 +11,7 @@ import { catalogThemes, legacyDescriptor, type GalleryTheme } from './catalog.mt
 import { getDb } from './db.mts';
 import { HttpError, limitedBody } from './http.mts';
 import { lockActiveLibraryTheme } from './library-deletions.mts';
+import { libraryPackageUrl } from './library-packs.mts';
 import { findPublishedVersion, isPublishedVersion } from './publication.mts';
 import { releasedPackage } from './releases.mts';
 import { galleryThemeEdits, themes, versions } from './schema.mts';

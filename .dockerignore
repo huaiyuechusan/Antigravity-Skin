@@ -8,7 +8,7 @@ scripts
 windows
 desktop/**
 !desktop/src/theme-package.mts
-!desktop/src/library-release.mts
+!desktop/src/library-package.mts
 
 # Local secrets & notes (never bake into image)
 *.env

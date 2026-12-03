@@ -2,7 +2,7 @@ import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { strFromU8, unzipSync } from 'fflate';
 import sharp from 'sharp';
-import { libraryPackageUrl, maxLibraryPackageBytes } from '../../desktop/src/library-release.mts';
+import { maxLibraryPackageBytes } from '../../desktop/src/library-package.mts';
 import { themeSha256, type Palette } from '../../desktop/src/theme-package.mts';
 import {
   legacyPreviewAssetPath,
@@ -13,6 +13,7 @@ import { getDb } from '../lib/db.mts';
 import { galleryArtFilename, galleryTarget } from '../lib/gallery-paths.mts';
 import { limitedBody } from '../lib/http.mts';
 import { deletedLibraryThemeIds } from '../lib/library-deletions.mts';
+import { libraryPackageUrl } from '../lib/library-packs.mts';
 import sourceModes from '../lib/legacy-appearance.json' with { type: 'json' };
 
 const root = new URL('../../', import.meta.url);

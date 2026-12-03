@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { libraryVersionIdPattern } from './library-release.mjs';
+import { libraryVersionIdPattern } from './library-package.mjs';
 import { isAppearance, maxPreviewBytes, sha256Pattern, themeObject, type Appearance, type Palette, type SurfaceStyle } from './theme-package.mjs';
 import type { WallpaperKind } from './wallpaper-library.mjs';
 import type { WallpaperMedia } from './wallpaper-media.mjs';

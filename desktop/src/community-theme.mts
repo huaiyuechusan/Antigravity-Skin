@@ -104,8 +104,11 @@ export async function stageCommunityTheme(zip: Uint8Array, expected?: { id: stri
   return version;
 }
 
-async function boundedBody(response: Response, maxBytes: number): Promise<Buffer> {
-  if (!response.ok || !response.body) throw new Error(`无法获取主题文件（HTTP ${response.status}）。`);
+export async function boundedBody(response: Response, maxBytes: number): Promise<Buffer> {
+  if (!response.ok || !response.body) {
+    await response.body?.cancel();
+    throw new Error(`无法获取主题文件（HTTP ${response.status}）。`);
+  }
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let length = 0;
@@ -138,7 +141,19 @@ async function getCommunityOrigin(): Promise<URL> {
   return communityOrigin(config.origin);
 }
 
-export async function downloadReleaseZip(url: string, maxBytes: number, signal: AbortSignal): Promise<Buffer> {
+export async function fetchThemeDescriptor(id: string, signal: AbortSignal) {
+  const origin = await getCommunityOrigin();
+  const descriptor = await fetch(new URL(`/api/themes/${encodeURIComponent(id)}/install`, origin), {
+    signal, redirect: 'error',
+  });
+  if (descriptor.status === 404) {
+    await descriptor.body?.cancel();
+    throw new Error('此主题版本已下架或尚未发布。');
+  }
+  return themeObject(JSON.parse((await boundedBody(descriptor, 4096)).toString('utf8')));
+}
+
+async function downloadReleaseZip(url: string, maxBytes: number, signal: AbortSignal): Promise<Buffer> {
   let asset = new URL(url);
   if (asset.origin !== 'https://github.com' || !/^\/[\w.-]+\/[\w.-]+\/releases\/download\/[\w.-]+\/[\w.-]+\.zip$/.test(asset.pathname)
     || asset.search || asset.hash) throw new Error('主题下载地址不是有效的 GitHub Release 文件。');
@@ -160,11 +175,8 @@ export async function downloadReleaseZip(url: string, maxBytes: number, signal: 
 
 export async function downloadCommunityTheme(version: string): Promise<CommunityVersion> {
   if (!versionIdPattern.test(version)) throw new Error('社区主题版本无效。');
-  const origin = await getCommunityOrigin();
   const signal = AbortSignal.timeout(45_000);
-  const descriptor = await fetch(new URL(`/api/themes/${version}/install`, origin), { signal, redirect: 'error' });
-  if (descriptor.status === 404) throw new Error('此主题版本已下架或尚未发布。');
-  const { versionId, themeId, sha256, bytes, url } = themeObject(JSON.parse((await boundedBody(descriptor, 4096)).toString('utf8')));
+  const { versionId, themeId, sha256, bytes, url } = await fetchThemeDescriptor(version, signal);
   if (versionId !== version || typeof themeId !== 'string' || !communityIdPattern.test(themeId)
     || typeof sha256 !== 'string' || !sha256Pattern.test(sha256) || typeof bytes !== 'number'
     || !Number.isInteger(bytes) || bytes <= 0 || bytes > maxThemePackageBytes || typeof url !== 'string') {

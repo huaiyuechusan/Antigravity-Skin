@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { unzipSync } from 'fflate';
 import sharp from 'sharp';
-import { libraryPackageUrl, maxLibraryPackageBytes } from '../../desktop/src/library-release.mts';
+import { maxLibraryPackageBytes } from '../../desktop/src/library-package.mts';
 import { themeSha256 } from '../../desktop/src/theme-package.mts';
 import {
   imageContentType,
@@ -15,6 +15,7 @@ import {
 import { getDb } from '../lib/db.mts';
 import { limitedBody } from '../lib/http.mts';
 import { deletedLibraryThemeIds, withActiveLibraryTheme } from '../lib/library-deletions.mts';
+import { libraryPackageUrl } from '../lib/library-packs.mts';
 
 interface CatalogEntry {
   id: string;

@@ -50,7 +50,7 @@ export default async function ThemePage({ params }: { params: Promise<{ id: stri
           ) : (
             <p className="muted small">{theme.builtIn
               ? '已随客户端内置，确认后即可切换。'
-              : '客户端从 GitHub Releases 下载主题包。应用后，可在「我的主题与壁纸」中离线切换。'}</p>
+              : '需要 Windows 版 Antigravity Skin 0.5.6 或更新版本。客户端从 Supabase 下载主题包，应用后可在「我的主题与壁纸」中离线切换。'}</p>
           )}
         </section>
       </div>

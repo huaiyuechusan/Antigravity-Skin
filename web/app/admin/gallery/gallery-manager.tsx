@@ -117,7 +117,7 @@ export function GalleryManager({ themes, hiddenThemeIds, featured, featuredTheme
     const targets = batchTargets[action];
     if (!targets.length) return;
     if (action === 'delete' && !window.confirm(
-      `永久删除选中的 ${targets.length} 套主题及其全部版本？\n\n${targets.map(({ name }) => name).join('、')}\n\n站内记录、素材和对应的 GitHub Release ZIP 附件都会被删除。此操作无法撤销。`,
+      `永久删除选中的 ${targets.length} 套主题及其全部版本？\n\n${targets.map(({ name }) => name).join('、')}\n\n站内记录、素材和对应的 ZIP 安装包都会被删除。此操作无法撤销。`,
     )) return;
 
     setMessage('');
