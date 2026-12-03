@@ -10,7 +10,7 @@ import { runBatch, type BatchFailure, type BatchProgress } from '../batch-action
 import { BatchFeedback, BatchSelection } from '../list-controls';
 
 const visibilityFilters = { all: '全部', visible: '展示中', hidden: '已隐藏' } as const;
-const pageSize = 12;
+const pageSizes = [6, 12, 24, 48, 96];
 const messages = {
   hide: '已从广场隐藏。',
   show: '已恢复广场展示。',
@@ -48,6 +48,7 @@ export function GalleryManager({ themes, hiddenThemeIds, featured, featuredTheme
   const [query, setQuery] = useState('');
   const [visibility, setVisibility] = useState<keyof typeof visibilityFilters>('all');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(12);
   const [featureChoice, setFeatureChoice] = useState('');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [saving, setSaving] = useState(false);
@@ -263,15 +264,26 @@ export function GalleryManager({ themes, hiddenThemeIds, featured, featuredTheme
           })}
           {!filtered.length && <div className="empty"><h3>没有符合条件的主题</h3></div>}
         </div>
-        {pageCount > 1 && (
-          <nav className="pagination" aria-label="主题列表分页">
-            <button type="button" className="button compact secondary" disabled={busy || currentPage === 1}
-              onClick={() => goToPage(currentPage - 1)}>上一页</button>
-            <span aria-live="polite">第 {currentPage} / {pageCount} 页</span>
-            <button type="button" className="button compact secondary" disabled={busy || currentPage === pageCount}
-              onClick={() => goToPage(currentPage + 1)}>下一页</button>
-          </nav>
-        )}
+        <nav className="pagination admin-gallery-pagination" aria-label="主题列表分页">
+          {pageCount > 1 && (
+            <>
+              <button type="button" className="button compact secondary" disabled={busy || currentPage === 1}
+                onClick={() => goToPage(currentPage - 1)}>上一页</button>
+              <span aria-live="polite">第 {currentPage} / {pageCount} 页</span>
+              <button type="button" className="button compact secondary" disabled={busy || currentPage === pageCount}
+                onClick={() => goToPage(currentPage + 1)}>下一页</button>
+            </>
+          )}
+          <label className="admin-gallery-page-size">
+            每页显示
+            <select value={pageSize} disabled={busy} onChange={(event) => {
+              setPageSize(Number(event.target.value));
+              goToPage(1);
+            }}>
+              {pageSizes.map((size) => <option key={size} value={size}>{size} 套</option>)}
+            </select>
+          </label>
+        </nav>
       </section>
     </>
   );
