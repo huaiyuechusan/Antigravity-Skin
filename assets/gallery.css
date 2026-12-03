@@ -179,7 +179,8 @@ body.theme-standalone :is([data-testid="title-menu-bar"],
 
 body.theme-standalone [role="navigation"][aria-label="Sidebar"] {
   border-inline-end: 1px solid color-mix(in srgb, var(--skin-shell-border) 55%, transparent);
-  border-radius: 0 14px 14px 0;
+  background-color: var(--skin-sidebar-background, var(--skin-shell));
+  border-radius: var(--skin-sidebar-radius, 0 14px 14px 0);
 }
 
 /* 左侧侧边栏（含底部 Settings 区）与顶栏通透毛玻璃：让动态壁纸从左到右连贯透出 */
@@ -203,9 +204,9 @@ body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false
 
 body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
   [role="navigation"][aria-label="Sidebar"] {
-  background-color: rgb(from var(--skin-shell) r g b / 43%) !important;
-  backdrop-filter: blur(14px) saturate(130%) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(130%) !important;
+  background-color: var(--skin-sidebar-background, rgb(from var(--skin-shell) r g b / 43%)) !important;
+  backdrop-filter: var(--skin-sidebar-backdrop, blur(14px) saturate(130%)) !important;
+  -webkit-backdrop-filter: var(--skin-sidebar-backdrop, blur(14px) saturate(130%)) !important;
 }
 
 /* 顶部标题栏内部菜单条与右上角窗口按钮去重底色，让整条顶栏玻璃贯通无断层 */
@@ -470,7 +471,8 @@ body.theme-standalone [data-testid="agent-input-box"] > .rounded-2xl {
 
 body.theme-standalone [data-testid="agent-input-box"]:focus-within > .rounded-2xl {
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--skin-accent) 55%, color-mix(in srgb, #ffffff 22%, transparent)),
+    inset 0 0 0 1px var(--skin-composer-focus-border,
+      color-mix(in srgb, var(--skin-accent) 55%, color-mix(in srgb, #ffffff 22%, transparent))),
     inset 0 1px 0 color-mix(in srgb, #ffffff 24%, transparent),
     0 18px 40px -14px rgb(0 0 0 / .46) !important;
 }

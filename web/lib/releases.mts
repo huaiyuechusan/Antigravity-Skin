@@ -24,9 +24,11 @@ export function isReleaseAsset(url: string, filename?: string): boolean {
   return Boolean(asset && (!filename || asset.filename === filename));
 }
 
-export async function releasedPackage(url: string, bytes: number, digest: string, maxBytes = maxThemePackageBytes): Promise<Buffer> {
+export async function releasedPackage(
+  url: string, bytes: number, digest: string, maxBytes = maxThemePackageBytes, signal = AbortSignal.timeout(40_000),
+): Promise<Buffer> {
   if (!isReleaseAsset(url) || bytes > maxBytes) throw new Error('Invalid GitHub Release asset.');
-  const response = await fetch(url, { signal: AbortSignal.timeout(40_000), cache: 'no-store' });
+  const response = await fetch(url, { signal, cache: 'no-store' });
   if (!response.ok) {
     await response.body?.cancel();
     throw new Error(`GitHub Release download failed with HTTP ${response.status}.`);

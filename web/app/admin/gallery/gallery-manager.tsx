@@ -229,11 +229,14 @@ export function GalleryManager({ themes, hiddenThemeIds, featured, featuredTheme
                   <input className="admin-checkbox" type="checkbox" aria-label={`选择 ${theme.name}`}
                     checked={selectedIds.has(theme.id)} disabled={busy}
                     onChange={(event) => selectThemes([theme.id], event.target.checked)} />
-                  <Cover image={theme.cover} palette={theme.palette} seed={theme.id} />
-                  <div>
-                    <h3><Link href={`/gallery/${encodeURIComponent(theme.id)}`} prefetch={false}>{theme.name}</Link></h3>
-                    <p className="muted small">{theme.author} · {theme.builtIn ? '内置主题' : theme.versionId ? '社区投稿' : '主题库'}</p>
-                  </div>
+                  <Link className="admin-gallery-editor-link" href={`/admin/gallery/${encodeURIComponent(theme.id)}`}
+                    aria-label={`编辑 ${theme.name}`} prefetch={false}>
+                    <Cover theme={theme} />
+                    <div>
+                      <h3>{theme.name}</h3>
+                      <p className="muted small">{theme.author} · {theme.builtIn ? '内置主题' : theme.versionId ? '社区投稿' : '主题库'}</p>
+                    </div>
+                  </Link>
                 </div>
                 <div className="actions">
                   <span className={`status${isHidden ? '' : ' approved'}`}>

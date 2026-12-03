@@ -6,6 +6,7 @@ import {
 import {
   communityPreviewAssetPath,
   communityWallpaperAssetPath,
+  deleteGalleryArtwork,
   deletePublicThemeArtwork,
   publicThemeAssetExists,
   publicThemeAssetUrl,
@@ -19,7 +20,7 @@ import { findPublishedVersion } from './publication.mts';
 import {
   deleteReleaseAssets, deleteReleaseAssetsOnWithdraw, publishZip, releasedPackage, releaseWriteLock, themeReleaseAssetUrls,
 } from './releases.mts';
-import { reviewLog, themeFavorites, themes, versions } from './schema.mts';
+import { galleryThemeEdits, reviewLog, themeFavorites, themes, versions } from './schema.mts';
 import { deleteSubmission, readSubmission, saveSubmission } from './uploads.mts';
 
 function text(data: FormData, field: string, limit: number, required = true): string {
@@ -254,8 +255,12 @@ export async function reviewVersion(id: string, reviewer: string, decision: unkn
         .where(and(eq(versions.themeId, record.themeId), eq(versions.status, 'approved')))
         .returning({ versionId: versions.id, assetUrl: versions.assetUrl });
       await tx.insert(reviewLog).values(removed.map(({ versionId }) => ({ versionId, reviewerId: reviewer, status: 'withdrawn' as const, reason: note })));
+      const galleryEdit = eq(galleryThemeEdits.themeId, record.themeId);
+      const [edit] = await tx.select({ artworkId: galleryThemeEdits.artworkId }).from(galleryThemeEdits).where(galleryEdit);
+      if (edit?.artworkId) await tx.update(galleryThemeEdits).set({ artworkId: null }).where(galleryEdit);
       return {
         status: 'withdrawn', cleanup: false,
+        artworkId: edit?.artworkId,
         versionIds: removed.map(({ versionId }) => versionId),
         assetUrls: removed.flatMap(({ assetUrl }) => assetUrl ? [assetUrl] : []),
       };
@@ -280,6 +285,9 @@ export async function reviewVersion(id: string, reviewer: string, decision: unkn
   if (result.cleanup) await clearPrivateCopy(id);
   if (result.status === 'withdrawn' && result.versionIds.length) {
     await clearPublishedAssets(result.versionIds);
+    if (result.artworkId) await deleteGalleryArtwork(result.artworkId).catch((error) => {
+      console.warn('Could not remove withdrawn gallery artwork.', error);
+    });
   }
   if (result.status === 'withdrawn' && result.assetUrls.length && deleteReleaseAssetsOnWithdraw()) {
     try {

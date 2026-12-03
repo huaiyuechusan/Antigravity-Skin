@@ -22,7 +22,7 @@ export default async function GalleryPage() {
         </div>
         {featured && (
           <Link className="featured-cover" href={`/gallery/${encodeURIComponent(featured.id)}`} prefetch={false}>
-            <Cover image={featured.cover} palette={featured.palette} seed={featured.id} eager />
+            <Cover theme={featured} eager />
             <div className="feature-caption"><span>{featured.name}</span><small>{featured.author}</small></div>
           </Link>
         )}

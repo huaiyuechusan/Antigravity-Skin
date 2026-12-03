@@ -2,14 +2,15 @@ import { and, count, desc, eq, getTableColumns } from 'drizzle-orm';
 import gallery from '@gallery/manifest';
 import entries from '../../assets/catalog.json';
 import { type Appearance, type Palette, isAppearance } from '../../desktop/src/theme-package.mts';
-import { publicThemeAssetUrl } from './assets.mts';
+import { galleryArtworkPaths, publicThemeAssetUrl } from './assets.mts';
 import { getDb } from './db.mts';
 import { deletedLibraryThemeIds } from './library-deletions.mts';
 import { isPublishedVersion, publishedPreviewUrl, publishedWallpaperUrl } from './publication.mts';
-import { libraryDownloads, themeFavorites, themes, versions } from './schema.mts';
+import { galleryThemeEdits, libraryDownloads, themeFavorites, themes, versions } from './schema.mts';
+import { paletteFromSwatches, type ThemeSettings } from './studio.mts';
 
-const library = new Map(entries.filter((entry) => !entry.builtIn && entry.versionId)
-  .map((entry) => [entry.id, entry]));
+const catalog = new Map(entries.map((entry) => [entry.id, entry]));
+type CoverPalette = Pick<Palette, 'background' | 'panel' | 'panelAlt' | 'line' | 'accent' | 'text'>;
 
 export interface GalleryTheme {
   id: string;
@@ -22,7 +23,9 @@ export interface GalleryTheme {
   appearance: Appearance;
   cover: string | null;
   wallpaper?: string | null;
-  palette?: Pick<Palette, 'background' | 'panel' | 'panelAlt' | 'line' | 'accent' | 'text'>;
+  palette?: CoverPalette;
+  darkPalette?: CoverPalette;
+  art?: Partial<Pick<ThemeSettings, 'focusX' | 'focusY' | 'overlay'>>;
   downloads: number;
   favorites: number;
   accent?: string;
@@ -69,15 +72,32 @@ function fromVersion(version: typeof versions.$inferSelect): GalleryTheme {
   };
 }
 
+function applyGalleryEdit(theme: GalleryTheme, { settings, artworkId }: typeof galleryThemeEdits.$inferSelect): GalleryTheme {
+  const {
+    name = theme.name, author = theme.author, description = theme.description, source = theme.source,
+    license = theme.license, appearance = theme.appearance, light, dark, focusX, focusY, overlay,
+  } = settings;
+  const artwork = artworkId ? galleryArtworkPaths(artworkId) : undefined;
+  const colors = appearance === 'dark' ? dark : light;
+  return {
+    ...theme, name, author, description, source, license, appearance, art: { focusX, focusY, overlay },
+    palette: colors ? paletteFromSwatches(colors) : theme.palette,
+    darkPalette: appearance === 'auto' && dark ? paletteFromSwatches(dark) : undefined,
+    cover: (artwork && publicThemeAssetUrl(artwork.preview)) ?? theme.cover,
+    wallpaper: (artwork && publicThemeAssetUrl(artwork.wallpaper)) ?? theme.wallpaper,
+  };
+}
+
 export async function catalogThemes(): Promise<GalleryTheme[]> {
   if (!process.env.DATABASE_URL) return getLegacyThemes();
   const db = getDb();
-  const [legacy, rows, downloads, favorites] = await Promise.all([
+  const [legacy, rows, downloads, favorites, edits] = await Promise.all([
     availableLegacyThemes(),
     db.select(getTableColumns(versions)).from(versions).innerJoin(themes, eq(themes.id, versions.themeId))
       .where(and(eq(versions.status, 'approved'), eq(themes.deleting, false))).orderBy(desc(versions.number)),
     db.select().from(libraryDownloads),
     db.select({ themeId: themeFavorites.themeId, total: count() }).from(themeFavorites).groupBy(themeFavorites.themeId),
+    db.select().from(galleryThemeEdits),
   ]);
   const latest = new Map<string, GalleryTheme>();
   for (const version of rows) {
@@ -88,13 +108,22 @@ export async function catalogThemes(): Promise<GalleryTheme[]> {
   const published = [...latest.values()].sort((left, right) => (right.publishedAt ?? '').localeCompare(left.publishedAt ?? ''));
   const downloadTotals = new Map(downloads.map(({ themeId, downloads }) => [themeId, downloads]));
   const favoriteTotals = new Map(favorites.map(({ themeId, total }) => [themeId, total]));
-  return [...published, ...legacy].map((theme) => ({
-    ...theme,
-    downloads: theme.versionId ? theme.downloads : downloadTotals.get(theme.id) ?? 0,
-    favorites: favoriteTotals.get(theme.id) ?? 0,
-  }));
+  const editsById = new Map(edits.map((edit) => [edit.themeId, edit]));
+  return [...published, ...legacy].map((theme) => {
+    const edit = editsById.get(theme.id);
+    return {
+      ...(edit ? applyGalleryEdit(theme, edit) : theme),
+      downloads: theme.versionId ? theme.downloads : downloadTotals.get(theme.id) ?? 0,
+      favorites: favoriteTotals.get(theme.id) ?? 0,
+    };
+  });
+}
+
+export function legacyDescriptor(id: string) {
+  return catalog.get(id);
 }
 
 export function libraryDescriptor(id: string) {
-  return library.get(id);
+  const entry = legacyDescriptor(id);
+  if (entry && !entry.builtIn && entry.versionId) return entry;
 }

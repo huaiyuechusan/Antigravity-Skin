@@ -25,6 +25,7 @@ desktop/**
 # Exclude local wallpapers, screenshots, and generated art
 assets/**
 !assets/catalog.json
+!assets/deepseek-whale/theme.json
 docs/**
 !docs/images/project-icon.png
 

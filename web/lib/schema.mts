@@ -1,4 +1,5 @@
-import { index, integer, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid, boolean } from 'drizzle-orm/pg-core';
+import { index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid, boolean } from 'drizzle-orm/pg-core';
+import type { ThemeSettings } from './studio.mts';
 
 const instant = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -97,6 +98,12 @@ export const gallerySettings = pgTable('skin_gallery_settings', {
   singleton: boolean('singleton').primaryKey().default(true),
   hiddenThemeIds: text('hidden_theme_ids').array().notNull().default([]),
   featuredThemeId: text('featured_theme_id'),
+});
+
+export const galleryThemeEdits = pgTable('skin_gallery_theme_edit', {
+  themeId: text('theme_id').primaryKey(),
+  settings: jsonb('settings').$type<Partial<ThemeSettings>>().notNull(),
+  artworkId: uuid('artwork_id'),
 });
 
 export const libraryDeletions = pgTable('skin_library_deletion', {

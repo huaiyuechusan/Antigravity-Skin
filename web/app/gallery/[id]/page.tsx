@@ -23,7 +23,7 @@ export default async function ThemePage({ params }: { params: Promise<{ id: stri
     <main className="frame inner-page">
       <Link className="back-link" href="/gallery">主题广场</Link>
       <div className="theme-detail">
-        <Cover image={theme.cover} palette={theme.palette} seed={theme.id} eager />
+        <Cover theme={theme} eager />
         <section className="detail-panel">
           <p className="muted">{theme.author}{theme.number ? ` · 版本 ${theme.number}` : ''}</p>
           <h1>{theme.name}</h1>
@@ -38,7 +38,9 @@ export default async function ThemePage({ params }: { params: Promise<{ id: stri
             <a className="button primary" href={`antigravity-skin://${install}`}>一键换肤</a>
             {downloadId && <a className="button secondary" href={`/api/themes/${encodeURIComponent(downloadId)}/download`}>下载 ZIP</a>}
             {theme.wallpaper && <a className="button secondary" href={theme.wallpaper} target="_blank" rel="noreferrer">查看原图</a>}
-            {!theme.versionId && <a className="button secondary" href={theme.source} target="_blank" rel="noreferrer">查看 DreamSkin 原帖</a>}
+            {!theme.versionId && /^https:\/\/dreamskin\.cc\/themes\//i.test(theme.source) && (
+              <a className="button secondary" href={theme.source} target="_blank" rel="noreferrer">查看 DreamSkin 原帖</a>
+            )}
             {viewer ? <FavoriteButton themeId={id} favorited={favorited} /> : loginProviders().length > 0 && (
               <Link className="button secondary" href={`/login?next=${encodeURIComponent(themePath)}`}>登录后收藏</Link>
             )}

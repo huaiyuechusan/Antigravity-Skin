@@ -59,7 +59,7 @@ export function Gallery({ themes }: { themes: GalleryTheme[] }) {
         <div className="theme-grid">
           {filtered.slice((page - 1) * perPage, page * perPage).map((theme) => (
             <Link className="theme-card" key={theme.id} href={`/gallery/${encodeURIComponent(theme.id)}`} prefetch={false}>
-              <Cover image={theme.cover} palette={theme.palette} seed={theme.id} />
+              <Cover theme={theme} />
               <div className="theme-caption">
                 <div className="theme-title">
                   <div><h3>{theme.name}</h3><p>{theme.author}</p></div>

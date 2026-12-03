@@ -1,7 +1,7 @@
 import { HttpError } from './http.mts';
 
 const bucketPattern = /^[a-z0-9][a-z0-9._-]{0,62}$/;
-const assetPathPattern = /^(?:legacy|community)\/(?:previews|wallpapers)\/[a-zA-Z0-9._-]+\.(?:jpg|jpeg|png|webp)$/;
+const assetPathPattern = /^(?:legacy|community|gallery)\/(?:previews|wallpapers)\/[a-zA-Z0-9._-]+\.(?:jpg|jpeg|png|webp)$/;
 
 export function themeAssetsBucket(): string {
   const configured = process.env.SUPABASE_ASSETS_BUCKET?.trim();
@@ -51,6 +51,10 @@ export function communityPreviewAssetPath(versionId: string): string {
 
 export function communityWallpaperAssetPath(versionId: string): string {
   return `community/wallpapers/${versionId}.jpg`;
+}
+
+export function galleryArtworkPaths(id: string) {
+  return { preview: `gallery/previews/${id}.jpg`, wallpaper: `gallery/wallpapers/${id}.jpg` };
 }
 
 export function publicThemeAssetUrl(assetPath: string): string | undefined {
@@ -118,6 +122,11 @@ export async function deletePublicThemeArtwork(preview: string, wallpaper: strin
   const results = await Promise.allSettled([deletePublicThemeAsset(preview), deletePublicThemeAsset(wallpaper)]);
   const failure = results.find((result) => result.status === 'rejected');
   if (failure) throw failure.reason;
+}
+
+export function deleteGalleryArtwork(id: string) {
+  const { preview, wallpaper } = galleryArtworkPaths(id);
+  return deletePublicThemeArtwork(preview, wallpaper);
 }
 
 export async function publicThemeAssetExists(assetPath: string): Promise<boolean> {

@@ -4,6 +4,8 @@
 
 广场管理中的「删除主题」适用于社区投稿和有独立 ZIP 的主题库条目。确认后，站点关闭该主题的详情、下载和换肤入口，清理对应的 GitHub Release ZIP 附件和 Supabase 素材。社区投稿会同时清理各版本与审核记录。内置主题可在广场隐藏或恢复展示。删除需要 Release 仓库的 Contents 写权限，外部清理失败时可在「待完成删除」中重试。运行主题库发布和素材同步任务时，使用站点的 `DATABASE_URL` 以跳过已删除的条目。
 
+审核员可在「广场管理」点击主题名称或缩略图，调整广场展示的名称、壁纸、焦点、蒙层、明暗配色和主题资料。新壁纸保存到 `theme-assets`，并用于广场主图、卡片和详情页。
+
 ## 本地运行
 
 在仓库根目录运行以下命令。
@@ -22,7 +24,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\web.ps1 -Task 
 3. 配置公开的 `GITHUB_RELEASE_REPOSITORY`、专用于主题附件的 `GITHUB_RELEASE_TAG` 和具有目标仓库 Contents 写权限的 `GITHUB_RELEASE_TOKEN`。如果该 Release 尚未创建，首次审核通过时网站会创建它，客户端下载页仍指向最新的客户端正式版。目标 Release 需要允许追加附件。同版本 ZIP 使用固定文件名和 SHA-256，以便审核重试时复用已传文件。设置 `GITHUB_DELETE_RELEASE_ASSETS_ON_WITHDRAW=true` 后，下架主题时会删除对应版本的 Release ZIP 附件；令牌需要具备删除附件的权限。
 4. 根据 `.env.example` 在 `web/.env.local` 设置本地变量。部署时将变量配置到 Node.js 网站的运行环境。`WEB_DEPLOY_HOOK_URL` 可选，用于在审核通过和下架时额外触发部署。
 
-升级已有站点时，先运行 `scripts/web.ps1 -Task db:migrate`，应用广场设置、主题删除和统计迁移。
+升级已有站点时，先运行 `scripts/web.ps1 -Task db:migrate`，应用广场设置、主题编辑、主题删除和统计迁移。
 
 主题广场显示本站下载和收藏数。下载 ZIP 与通过本站安装接口获取主题包会计入下载数。用户可在详情页登录后收藏，每个账号对同一主题计一次。
 

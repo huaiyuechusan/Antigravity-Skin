@@ -10,6 +10,7 @@ WORKDIR /app
 COPY --from=deps /app/web/node_modules /app/web/node_modules
 COPY README.md ./README.md
 COPY assets/catalog.json ./assets/catalog.json
+COPY assets/deepseek-whale/theme.json ./assets/deepseek-whale/theme.json
 COPY desktop/src/theme-package.mts desktop/src/library-release.mts ./desktop/src/
 COPY docs/images/project-icon.png ./docs/images/project-icon.png
 COPY web ./web

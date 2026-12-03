@@ -21,7 +21,7 @@ export function AdminNavigation({ current }: { current: AdminSection }) {
   );
 }
 
-export function ReviewerGate({ signedIn, next }: { signedIn: boolean; next: AdminSection }) {
+export function ReviewerGate({ signedIn, next }: { signedIn: boolean; next: AdminSection | `/admin/gallery/${string}` }) {
   const githubAvailable = loginProviders().includes('github');
   return (
     <section className="panel gate">

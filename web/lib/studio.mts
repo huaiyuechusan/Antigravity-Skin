@@ -4,7 +4,9 @@ import {
   type Appearance, type Palette, type PackageContents,
 } from '../../desktop/src/theme-package.mts';
 
-export type Swatches = Pick<Palette, 'background' | 'panel' | 'accent' | 'text'>;
+export const swatchKeys = ['background', 'panel', 'accent', 'text'] as const;
+export type Swatches = Pick<Palette, (typeof swatchKeys)[number]>;
+export const themeTextLimits = { name: 80, author: 80, description: 1600, source: 500, license: 100 } as const;
 export const lightSwatches: Swatches = { background: '#e7eee9', panel: '#f2f7f3', accent: '#2a7556', text: '#203830' };
 export const darkSwatches: Swatches = { background: '#11211b', panel: '#1b3027', accent: '#a7e9c2', text: '#edf8f1' };
 
@@ -27,6 +29,8 @@ export interface Draft extends DraftInfo {
   wallpaper?: { image: Blob; preview: Blob };
 }
 
+export type ThemeSettings = Omit<Draft, 'themeId' | 'wallpaper'>;
+
 function mix(first: string, second: string, weight: number): string {
   const channels = [1, 3, 5].map((index) => Math.round(
     Number.parseInt(first.slice(index, index + 2), 16) * (1 - weight)
@@ -35,7 +39,7 @@ function mix(first: string, second: string, weight: number): string {
   return `#${channels.join('')}`;
 }
 
-function palette(colors: Swatches): Palette {
+export function paletteFromSwatches(colors: Swatches): Palette {
   return {
     ...colors,
     panelAlt: mix(colors.panel, colors.background, 0.52),
@@ -101,7 +105,7 @@ export async function exportTheme(draft: Draft): Promise<Blob> {
   const theme = readPackageTheme({
     schemaVersion: 1, id: draft.themeId, name: draft.name, image: 'background.jpg', appearance: draft.appearance,
     art: { focusX: draft.focusX, focusY: draft.focusY, overlay: draft.overlay },
-    colors: palette(draft.light), darkColors: palette(draft.dark),
+    colors: paletteFromSwatches(draft.light), darkColors: paletteFromSwatches(draft.dark),
   });
   const contents: PackageContents = {
     'theme.json': new TextEncoder().encode(JSON.stringify(theme)),
