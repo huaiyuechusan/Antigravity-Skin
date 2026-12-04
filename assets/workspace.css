@@ -126,9 +126,11 @@ body.theme-standalone #root [data-side-panel-body]:has([data-testid="side-panel-
   background-color: rgb(from var(--background) r g b / var(--skin-workspace-opacity)) !important;
 }
 
+/* 浏览器打开时，原生会话窗格会补上实色底板，覆盖下方壁纸。 */
 body.theme-standalone[data-has-browser-hole="true"] #root .agy-sheet[data-sheet-inset] :is(
   .browser-hole-opaque:has([data-main-content-body]),
-  [data-main-content-body]
+  [data-main-content-body],
+  [data-main-content-body] [data-pane-id]
 ):not([data-has-browser-hole="true"]):has(
   [data-testid="conversation-view"],
   [data-testid="agent-input-box"],

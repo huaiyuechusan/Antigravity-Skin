@@ -106,17 +106,19 @@ body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false
   background-image: none !important;
 }
 
-body.theme-standalone :is([data-testid="title-menu-bar"],
-  [role="navigation"][aria-label="Sidebar"], [data-testid="settings-sidebar"]) {
+body.theme-standalone :is([data-testid="title-menu-bar"], [data-testid="settings-sidebar"]) {
   background-color: var(--whale-shell-surface);
 }
 
 body.theme-standalone [role="navigation"][aria-label="Sidebar"] {
   border-inline-end: 1px solid color-mix(in srgb, var(--whale-shell-border) 55%, transparent);
+  background-color: rgb(from var(--whale-shell-surface) r g b / 43%) !important;
   border-radius: 0 14px 14px 0;
+  backdrop-filter: blur(14px) saturate(130%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(130%) !important;
 }
 
-body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"]))) #root :is(
+body.theme-standalone #root :is(
   div:has(> [role="navigation"][aria-label="Sidebar"]),
   div:has(> div > [role="navigation"][aria-label="Sidebar"])
 ) {
@@ -134,13 +136,6 @@ body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false
   -webkit-backdrop-filter: blur(14px) saturate(130%) !important;
 }
 
-body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
-  [role="navigation"][aria-label="Sidebar"] {
-  background-color: rgb(from var(--whale-shell-surface) r g b / 43%) !important;
-  backdrop-filter: blur(14px) saturate(130%) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(130%) !important;
-}
-
 body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"]))) :is(
   [data-testid="title-menu-bar"],
   [data-testid="window-controls"]
@@ -153,8 +148,7 @@ body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false
   -webkit-backdrop-filter: none !important;
 }
 
-body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
-  [role="navigation"][aria-label="Sidebar"] :is(
+body.theme-standalone [role="navigation"][aria-label="Sidebar"] :is(
     .bg-sidebar,
     div[class*="bg-sidebar"],
     [data-testid="sidebar-footer"],
@@ -173,8 +167,7 @@ body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false
   background-image: none !important;
 }
 
-body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
-  [role="navigation"][aria-label="Sidebar"] :is(
+body.theme-standalone [role="navigation"][aria-label="Sidebar"] :is(
     [data-testid="sidebar-footer"],
     [data-testid="conversation-list-sidebar"]
   ) {
