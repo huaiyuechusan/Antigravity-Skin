@@ -39,6 +39,9 @@ body.theme-standalone {
     color-mix(in srgb, var(--skin-base) 32%, transparent),
     color-mix(in srgb, var(--skin-base) 18%, transparent) 44%,
     color-mix(in srgb, var(--skin-base) 6%, transparent) 81%);
+  --skin-workspace-wallpaper: var(--skin-wash, var(--skin-default-wash)) fixed,
+    var(--skin-wallpaper, none) var(--skin-focus-x) var(--skin-focus-y) / cover no-repeat fixed,
+    var(--skin-base);
   --background: var(--skin-paper);
   --foreground: var(--skin-ink);
   --editor: var(--skin-paper);
@@ -93,9 +96,6 @@ body.theme-standalone {
   --color-selection-background: var(--skin-selection-bg);
   --color-selection-foreground: var(--skin-selection-fg);
   color: var(--foreground) !important;
-  background: var(--skin-wash, var(--skin-default-wash)) fixed,
-    var(--skin-wallpaper, none) var(--skin-focus-x) var(--skin-focus-y) / cover no-repeat fixed,
-    var(--skin-base) !important;
 }
 
 body.theme-standalone:has(> [data-antigravity-skin-wallpaper]:not([hidden])) {
@@ -110,8 +110,7 @@ body.theme-standalone:has(> [data-antigravity-skin-wallpaper]:not([hidden])) {
   pointer-events: none;
 }
 
-[data-antigravity-skin-wallpaper][hidden],
-body:has([data-browser-hole]:not([data-browser-hole="false"])) > [data-antigravity-skin-wallpaper] {
+[data-antigravity-skin-wallpaper][hidden] {
   display: none !important;
 }
 
@@ -129,10 +128,6 @@ body:has([data-browser-hole]:not([data-browser-hole="false"])) > [data-antigravi
   inset: 0;
   background: var(--skin-wash, var(--skin-default-wash));
   content: "";
-}
-
-body.theme-standalone:has([data-browser-hole]:not([data-browser-hole="false"])) {
-  background: transparent !important;
 }
 
 body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"]))) #root :is(

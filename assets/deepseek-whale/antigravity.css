@@ -16,6 +16,9 @@ body.theme-standalone {
   --whale-selection-fg: color-mix(in srgb, var(--whale-text) 72%, #0e1218);
   --whale-wash: linear-gradient(100deg, rgb(248 251 255 / .63) 0%,
     rgb(251 252 255 / .48) 36%, rgb(243 247 255 / .17) 75%, rgb(239 248 255 / .13) 100%);
+  --skin-workspace-wallpaper: var(--whale-wash) fixed,
+    var(--whale-wallpaper) var(--whale-focus-x, 56%) center / cover no-repeat fixed,
+    var(--whale-background);
   --background: var(--whale-paper);
   --foreground: var(--whale-text);
   --editor: var(--whale-paper);
@@ -64,13 +67,6 @@ body.theme-standalone {
   --color-selection-background: var(--whale-selection-bg);
   --color-selection-foreground: var(--whale-selection-fg);
   color: var(--foreground) !important;
-  background: var(--whale-wash) fixed,
-    var(--whale-wallpaper) 56% center / cover no-repeat fixed,
-    var(--whale-background) !important;
-}
-
-body.theme-standalone:has([data-browser-hole]:not([data-browser-hole="false"])) {
-  background: transparent !important;
 }
 
 body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"]))) #root :is(
@@ -336,6 +332,6 @@ body.theme-standalone .onboarding-shell .entrance-footer:has(a[href], button:not
 @media (max-width: 760px) {
   body.theme-standalone {
     --whale-wash: linear-gradient(90deg, rgb(248 251 255 / .68), rgb(249 251 255 / .40));
-    background-position: center, 65% center, center !important;
+    --whale-focus-x: 65%;
   }
 }

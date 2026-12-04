@@ -1,7 +1,9 @@
 body.theme-standalone {
-  --skin-workspace-opacity: 100%;
-  --skin-workspace-bubble-opacity: 100%;
-  --skin-workspace-response-opacity: 100%;
+  --skin-workspace-opacity: 78%;
+  --skin-workspace-bubble-opacity: 88%;
+  --skin-workspace-response-opacity: 92%;
+  --skin-workspace-blur: blur(10px);
+  --skin-workspace-response-blur: blur(18px) saturate(125%);
   --skin-workspace-outline: color-mix(in srgb, var(--foreground) 12%, transparent);
   --glass-highlight: light-dark(rgb(255 255 255 / 0.65), rgb(255 255 255 / 0.1));
   --onyx-frame: var(--muted);
@@ -24,6 +26,26 @@ body.theme-standalone {
     0 4px 12px -4px rgb(16 24 40 / 0.16),
     0 4px 12px -4px rgb(0 0 0 / 0.5)
   );
+  background: var(--skin-workspace-wallpaper) !important;
+}
+
+body.theme-standalone:has([data-browser-hole]:not([data-browser-hole="false"])) {
+  background: transparent !important;
+  isolation: isolate;
+}
+
+body.theme-standalone:has([data-browser-hole]:not([data-browser-hole="false"]))::before {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background: var(--skin-workspace-wallpaper);
+  pointer-events: none;
+  content: "";
+}
+
+body.theme-standalone:has([data-browser-hole]:not([data-browser-hole="false"]))::before,
+body.theme-standalone:has([data-browser-hole]:not([data-browser-hole="false"])) > [data-antigravity-skin-wallpaper] {
+  mask: var(--skin-browser-wallpaper-mask, linear-gradient(transparent, transparent));
 }
 
 body.theme-standalone .agy-inset-shell {
@@ -43,8 +65,7 @@ body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false
   box-shadow: none;
 }
 
-body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
-  #root .agy-inset-shell :is(
+body.theme-standalone #root .agy-inset-shell :is(
     div:has(> [data-testid="toggle-aux-sidebar"]),
     div:has(> [data-testid="toggle-maximize-pane"]),
     [data-testid="right-cluster-fade"],
@@ -94,19 +115,28 @@ body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false
   background-color: var(--background);
 }
 
-body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
-  #root .agy-sheet[data-sheet-inset]:is([data-side-panel-docked], [data-side-panel-maximized])
-  [data-side-panel-strip] {
-  background-color: var(--background);
-  border-bottom-color: var(--border);
+body.theme-standalone #root .agy-sheet[data-sheet-inset]:is([data-side-panel-docked], [data-side-panel-maximized])
+  [data-side-panel-strip],
+body.theme-standalone #root [data-testid="builtin-browser-pane"] > .shrink-0.border-b {
+  background-color: var(--background) !important;
+  border-bottom-color: var(--border) !important;
 }
 
-body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"]))) {
-  --skin-workspace-opacity: 78%;
-  --skin-workspace-bubble-opacity: 88%;
-  --skin-workspace-response-opacity: 92%;
-  --skin-workspace-blur: blur(10px);
-  --skin-workspace-response-blur: blur(18px) saturate(125%);
+body.theme-standalone #root [data-side-panel-body]:has([data-testid="side-panel-new-tab-view"]) {
+  background-color: rgb(from var(--background) r g b / var(--skin-workspace-opacity)) !important;
+}
+
+body.theme-standalone[data-has-browser-hole="true"] #root .agy-sheet[data-sheet-inset] :is(
+  .browser-hole-opaque:has([data-main-content-body]),
+  [data-main-content-body]
+):not([data-has-browser-hole="true"]):has(
+  [data-testid="conversation-view"],
+  [data-testid="agent-input-box"],
+  [data-testid="home-greeting"],
+  .agy-home
+) {
+  background-color: transparent !important;
+  background-image: none !important;
 }
 
 body.theme-standalone [data-testid="conversation-list-sidebar"]

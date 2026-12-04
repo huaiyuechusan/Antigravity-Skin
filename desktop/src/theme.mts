@@ -3,7 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type { CdpConnection } from './cdp.mjs';
 import { defaultTheme, themeIdPattern, type ActiveTheme, type ThemeOption } from './theme-assets.mjs';
 import { installPicker, pickerBinding, pickerWorld, type PickerRequest, type PickerState } from './theme-picker.mjs';
-import { installWallpaperRenderer, type StagedWallpaper } from './wallpaper-renderer.mjs';
+import { installWallpaperRenderer, syncBrowserWallpaperMask, type StagedWallpaper } from './wallpaper-renderer.mjs';
 
 interface TargetInfo {
   targetId: string;
@@ -392,7 +392,11 @@ export class ThemeSession {
       }, sessionId).catch(() => undefined);
       const finish = stageId ? `commit(${JSON.stringify(stageId)})` : 'clear()';
       const finished = await this.#evaluate<boolean>(
-        `globalThis.__antigravitySkinMedia?.${finish} ?? ${stageId === undefined}`, contextId, sessionId,
+        `(() => {
+          const finished = globalThis.__antigravitySkinMedia?.${finish} ?? ${stageId === undefined};
+          if (finished) (${syncBrowserWallpaperMask.toString()})(${Boolean(theme)});
+          return finished;
+        })()`, contextId, sessionId,
       );
       if (!finished) throw new Error('壁纸背景连接已失效。');
       page.wallpaper = wallpaper;

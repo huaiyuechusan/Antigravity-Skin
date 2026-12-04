@@ -18,6 +18,61 @@ interface WallpaperRenderer {
   clear(): boolean;
 }
 
+export function syncBrowserWallpaperMask(enabled: boolean): void {
+  const scope = globalThis as typeof globalThis & { __antigravitySkinStopBrowserMask?: () => void };
+  if (!enabled) {
+    scope.__antigravitySkinStopBrowserMask?.();
+    delete scope.__antigravitySkinStopBrowserMask;
+    return;
+  }
+  if (scope.__antigravitySkinStopBrowserMask) return;
+
+  const { body } = document;
+  const browserHole = 'data-has-browser-hole';
+  const property = '--skin-browser-wallpaper-mask';
+  const solid = 'linear-gradient(#000, #000)';
+  let frame: number | undefined;
+  let previousMask = '';
+
+  function repaint() {
+    // The native browser is composited behind the workspace. Track its bounds during pane movement.
+    const cutouts = [];
+    for (const hole of body.querySelectorAll('[data-browser-hole]:not([data-browser-hole="false"])')) {
+      const { left, top, right, bottom, width, height } = hole.getBoundingClientRect();
+      if (!width || !height || getComputedStyle(hole).visibility === 'hidden') continue;
+      const x = Math.floor(left);
+      const y = Math.floor(top);
+      cutouts.push(`${solid} ${x}px ${y}px / ${Math.ceil(right) - x}px ${Math.ceil(bottom) - y}px no-repeat`);
+    }
+    const mask = cutouts.length ? `${solid} subtract, ${cutouts.join(', ')}` : '';
+    if (mask !== previousMask) {
+      body.style.setProperty(property, mask);
+      previousMask = mask;
+    }
+    frame = requestAnimationFrame(repaint);
+  }
+
+  function reset() {
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    frame = undefined;
+    body.style.removeProperty(property);
+    previousMask = '';
+  }
+
+  function sync() {
+    if (body.getAttribute(browserHole) !== 'true') reset();
+    else if (frame === undefined) repaint();
+  }
+
+  const observer = new MutationObserver(sync);
+  observer.observe(body, { attributeFilter: [browserHole] });
+  scope.__antigravitySkinStopBrowserMask = () => {
+    observer.disconnect();
+    reset();
+  };
+  sync();
+}
+
 export function installWallpaperRenderer(): boolean {
   const scope = globalThis as typeof globalThis & { __antigravitySkinMedia?: WallpaperRenderer };
   if (scope.__antigravitySkinMedia) return true;
