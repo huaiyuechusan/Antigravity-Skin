@@ -78,6 +78,8 @@ Antigravity Skin 在 Antigravity 左侧新增「主题」入口。点选预览�
 
 **环境要求**为 Windows x64，并且已安装 Google Antigravity。安装器内置插件运行时，双击即可打开。
 
+**v0.5.9** 修复了启用皮肤后，右侧浏览器关闭时标题栏下拉菜单被毛玻璃工作区遮挡的问题。
+
 1. 打开 [GitHub Releases](https://github.com/huaiyuechusan/Antigravity-Skin/releases/latest)，下载 `Antigravity-Skin-Setup-<版本>-win-x64.exe`。
 2. 如果 Antigravity 正在运行，先从应用菜单退出。双击下载的 EXE，点击 **安装 / 更新**。
 3. 从原有的 Antigravity 快捷方式启动。要观看启动动效，可以在安装器中点击 **打开 Antigravity**，或从 Windows 开始菜单打开 **Antigravity (Skin)**。
@@ -89,7 +91,7 @@ Antigravity Skin 在 Antigravity 左侧新增「主题」入口。点选预览�
 
 ### 从网页主题库换肤
 
-在主题广场选择 **主题库**，打开主题详情并点击 **一键换肤**。确认后，Windows 客户端按随包发布的主题清单从 GitHub Release `theme-packs` 下载并校验 ZIP。[主题库发布方式](web/README.md#windows-一键换肤)
+在主题广场选择 **主题库**，打开主题详情并点击 **一键换肤**。Windows 客户端 0.5.6 起从站点获取 Supabase 下载地址，并按随包发布的主题清单校验 ZIP 后应用。[主题库发布方式](web/README.md#windows-一键换肤)
 
 已应用的主题可在 **我的主题与壁纸** 中离线切换。升级时，客户端会保留上次选中的主题和已导入壁纸使用的配色。
 

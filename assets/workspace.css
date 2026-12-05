@@ -48,6 +48,12 @@ body.theme-standalone:has([data-browser-hole]:not([data-browser-hole="false"])) 
   mask: var(--skin-browser-wallpaper-mask, linear-gradient(transparent, transparent));
 }
 
+/* 毛玻璃会限制下拉菜单的层叠，展开时让标题栏沿用菜单原有的层级。 */
+body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
+  #root .agy-shell > :has([data-testid="title-menu-bar"] [data-testid="title-menu-bar-option"]) {
+  z-index: 8000;
+}
+
 body.theme-standalone .agy-inset-shell {
   --card-edge: light-dark(rgb(0 0 0 / 0.12), rgb(255 255 255 / 0.1));
   --sash-line: light-dark(rgb(0 0 0 / 0.085), rgb(255 255 255 / 0.22));
