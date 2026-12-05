@@ -9,11 +9,13 @@
 <p align="center">
   <a href="https://github.com/huaiyuechusan/Antigravity-Skin/releases/latest"><img src="https://img.shields.io/github/v/release/huaiyuechusan/Antigravity-Skin?label=Release&color=2563eb" alt="GitHub Release"></a>
   <img src="https://img.shields.io/badge/Windows-x64-475569" alt="Windows x64">
+  <a href="https://skin.aigpt4.top/gallery">打开在线主题广场</a>
 </p>
 
 <p align="center">
   <a href="#项目介绍">项目介绍</a> ·
-  <a href="#效果截图">效果截图</a> ·
+  <a href="#在线主题广场">在线主题广场</a> ·
+  <a href="#效果截图">桌面效果截图</a> ·
   <a href="#安装与卸载">安装与卸载</a> ·
   <a href="#导入壁纸">导入壁纸</a> ·
   <a href="#社区支持">社区支持</a> ·
@@ -25,18 +27,41 @@
 
 Antigravity Skin 在 Antigravity 左侧新增「主题」入口。点选预览卡片即可更换壁纸和配色，改动覆盖顶栏、侧栏、输入框和对话区。下次启动时会继续使用上次选中的主题，也可以随时切回 **Antigravity 默认**。
 
-- **12 套内置主题**和 Antigravity 默认外观可离线切换。其余 **50 套主题**可在网页主题库一键应用。
+- **桌面换肤**支持离线切换 12 套内置主题和 Antigravity 默认外观。已应用的在线主题会出现在「我的主题与壁纸」，以后可离线使用。
 - **Wallpaper Engine 导入**可扫描 Steam 游戏库，将已下载的图片、视频和网页壁纸加入「我的壁纸」。
 - **启动动效**跟随所选主题。通过 **Antigravity (Skin)** 启动时会看到相应的壁纸、动效和启动进度。Windows 关闭动画效果时，启动画面静态显示。
 - **日常启动**可使用原有 Antigravity 快捷方式。安装器也会在 Windows 开始菜单添加 **Antigravity (Skin)**，此入口会沿用 Agy Powertools 已保存的独立代理设置。
 
-### 效果截图
+## 在线主题广场
+
+截至 2026 年 12 月 5 日，广场公开展示 **262 套主题**，包括 **12 套内置主题**、**50 套主题库作品**和 **200 套已发布的社区主题**。其中 **250 套**提供 ZIP 下载。
+
+- **浏览与筛选**支持按主题名或作者搜索，按来源和外观（自动明暗、深色、浅色）筛选，也可按最新发布或下载热度排序。网站外观可独立切换浅色和深色。
+- **主题详情**展示作者、素材来源、许可，以及本站下载和收藏次数。可以查看原图、登录后收藏，或用已安装的 Windows 客户端一键换肤。
+- **在线工作室**支持上传壁纸，调整焦点、蒙层和明暗配色，即时预览工作区。草稿保存在当前设备，可导出主题 ZIP，也可用 GitHub 或 Linux DO 登录后投稿，审核通过后会在广场展示。[打开工作室](https://skin.aigpt4.top/studio)
+
+[![在线主题广场首页，包含推荐壁纸、筛选栏和主题卡片](docs/images/online-gallery.jpg)](https://skin.aigpt4.top/gallery)
+
+<details>
+<summary>查看主题库筛选和主题详情截图</summary>
+
+**主题库筛选（浅色外观）**
+
+![浅色外观下的主题库，筛选栏显示 50 套主题](docs/images/online-gallery-library.jpg)
+
+**「银河 Milky Way」主题详情**
+
+[![银河主题详情，包含壁纸预览、一键换肤、下载 ZIP、查看原图和收藏入口](docs/images/online-gallery-detail.jpg)](https://skin.aigpt4.top/gallery/milky-way)
+
+</details>
+
+## 效果截图
 
 ![Antigravity 主题选择面板](docs/images/theme-picker.png)
 
 主题选择面板中的预览卡片可以直接点击切换。
 
-#### 六套主题在工作区中的效果
+### 六套主题在工作区中的效果
 
 <table>
   <tr>
@@ -89,11 +114,11 @@ Antigravity Skin 在 Antigravity 左侧新增「主题」入口。点选预览�
 
 如果 Antigravity 更新后重置了快捷方式，插件会尝试恢复启动参数。如果皮肤仍无法连接，按提示确认重启即可重新加载。卸载时会清理插件添加的快捷方式参数，启用 Agy Powertools 时会保留它使用的调试端口参数。
 
-### 从网页主题库换肤
+### 从主题广场换肤
 
-在主题广场选择 **主题库**，打开主题详情并点击 **一键换肤**。Windows 客户端 0.5.6 起从站点获取 Supabase 下载地址，并按随包发布的主题清单校验 ZIP 后应用。[主题库发布方式](web/README.md#windows-一键换肤)
+打开主题详情，点击 **一键换肤** 并允许浏览器打开 Antigravity Skin。应用「主题库」中的主题需使用 Windows 客户端 0.5.6 或更新版本。若详情页提供 **下载 ZIP**，也可将主题包下载后使用 Windows 开始菜单的 **Antigravity Skin - 导入主题 ZIP** 安装。[在线主题广场](https://skin.aigpt4.top/gallery) · [主题包发布说明](web/README.md#windows-一键换肤)
 
-已应用的主题可在 **我的主题与壁纸** 中离线切换。升级时，客户端会保留上次选中的主题和已导入壁纸使用的配色。
+升级时，客户端会保留上次选中的主题和已导入壁纸使用的配色。
 
 ### 导入壁纸
 
@@ -128,7 +153,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-windows.
 
 ## 社区支持
 
-- 主题社区网站包含主题广场、在线工作室和审核后台。工作室导出的 ZIP 可在 Windows 开始菜单打开 **Antigravity Skin - 导入主题 ZIP** 后安装。[网站运行与发布说明](web/README.md)
+- 自建主题社区或管理投稿审核时，可查阅配置和部署步骤。[网站运行与发布说明](web/README.md)
 - 提交问题或建议时，可以附上 Windows 版本、Antigravity 版本、皮肤版本和复现步骤。[GitHub Issues](https://github.com/huaiyuechusan/Antigravity-Skin/issues)
 - 欢迎提交主题适配、安装器修复和文档补充。[Pull Requests](https://github.com/huaiyuechusan/Antigravity-Skin/pulls)
 - 学 AI , 上 L 站： [LINUX DO](https://linux.do/)
