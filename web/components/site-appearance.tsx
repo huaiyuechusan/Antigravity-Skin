@@ -7,9 +7,9 @@ const appearances = { light: '浅色', dark: '深色' } as const;
 type Appearance = keyof typeof appearances;
 
 export function SiteAppearance({ storageKey }: { storageKey: string }) {
-  const [appearance, setAppearance] = useState<Appearance>('dark');
+  const [appearance, setAppearance] = useState<Appearance>('light');
   useEffect(() => {
-    if (document.documentElement.dataset.theme === 'light') setAppearance('light');
+    if (document.documentElement.dataset.theme === 'dark') setAppearance('dark');
   }, []);
 
   function select(mode: Appearance) {

@@ -88,7 +88,7 @@ async function HeaderAccount() {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="zh-CN" className={notoSansSC.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang="zh-CN" className={notoSansSC.variable} data-theme="light" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: initializeAppearance }} /></head>
       <body>
         <header className="site-header">

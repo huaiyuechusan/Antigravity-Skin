@@ -37,11 +37,11 @@ Antigravity Skin 在 Antigravity 左侧新增「主题」入口。点选预览�
 广场收录 **12 套内置主题**、**50 套主题库作品**及审核通过的社区投稿。首页会显示当前可浏览的主题数。
 
 - **首页预览**可以切换精选主题，对比原版外观和换肤后的工作区，也可以隐藏对话气泡查看壁纸。
-- **浏览与筛选**支持按主题名或作者搜索，按内置主题、主题库、可下载 ZIP 和明暗模式筛选，可按最新发布、下载热度或收藏数排序。各卡片显示配色、下载和收藏数据，网站外观可切换浅色和深色。
+- **浏览与筛选**支持按主题名或作者搜索，按内置主题、主题库、可下载 ZIP 和明暗模式筛选，可按最新发布、下载热度或收藏数排序。各卡片显示配色、下载和收藏数据。网站首次访问默认使用浅色外观，页头可切换深色。
 - **主题详情**可在壁纸和工作区预览间切换，自动明暗主题可分别查看两种效果。详情页还提供配色、来源、许可、原图、收藏和一键换肤入口。主题库和已发布的社区主题支持下载 ZIP。
 - **在线工作室**支持上传壁纸，调整焦点、蒙层和明暗配色，在同一套工作区预览中切换对话气泡和纯净壁纸。草稿保存在当前浏览器，可导出主题 ZIP，也可用 GitHub 或 Linux DO 登录后投稿，审核通过后会在广场展示。[打开工作室](https://skin.aigpt4.top/studio)
 
-[![在线主题广场首页，可切换精选主题并对比换肤效果](docs/images/online-gallery.jpg)](https://skin.aigpt4.top/gallery)
+[![浅色外观下的在线主题广场首页，可切换精选主题并对比换肤效果](docs/images/online-gallery.jpg)](https://skin.aigpt4.top/gallery)
 
 <details>
 <summary>查看主题库筛选和主题详情截图</summary>
@@ -104,7 +104,7 @@ Antigravity Skin 在 Antigravity 左侧新增「主题」入口。点选预览�
 
 **环境要求**为 Windows x64，并且已安装 Google Antigravity。安装器内置插件运行时，双击即可打开。
 
-**v0.5.10** 更新了在线主题广场、主题详情和工作室。Windows 安装器可用于首次安装或升级。[查看发布说明](https://github.com/huaiyuechusan/Antigravity-Skin/releases/tag/v0.5.10)
+**v0.5.11** 将网站的默认外观设为浅色。Windows 安装器可用于首次安装或升级。[查看发布说明](https://github.com/huaiyuechusan/Antigravity-Skin/releases/tag/v0.5.11)
 
 1. 打开 [GitHub Releases](https://github.com/huaiyuechusan/Antigravity-Skin/releases/latest)，下载 `Antigravity-Skin-Setup-<版本>-win-x64.exe`。
 2. 如果 Antigravity 正在运行，先从应用菜单退出。双击下载的 EXE，点击 **安装 / 更新**。
