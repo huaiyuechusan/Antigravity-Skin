@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T19:46:00+08:00",
+  "title": "Design System: Antigravity Skin",
+  "extensions": {
+    "colorMeta": {
+      "cobalt-prism": {
+        "role": "primary",
+        "displayName": "Cobalt Prism",
+        "canonical": "#4c5ce6",
+        "tonalRamp": ["#11153a", "#1d2463", "#2d3896", "#3f4fd8", "#4c5ce6", "#7483f2", "#aeb7fa", "#eceeff"]
+      },
+      "cobalt-prism-deep": {
+        "role": "primary",
+        "displayName": "Cobalt Prism Deep",
+        "canonical": "#3f4fd8",
+        "tonalRamp": ["#0e1233", "#192059", "#273187", "#3442b8", "#3f4fd8", "#6574eb", "#a4aef8", "#e8ebff"]
+      },
+      "cobalt-prism-text": {
+        "role": "primary",
+        "displayName": "Cobalt Prism Text",
+        "canonical": "#94a5ff",
+        "tonalRamp": ["#151a40", "#263075", "#3a49ab", "#5465d9", "#7284f2", "#94a5ff", "#c4ceff", "#f0f3ff"]
+      },
+      "obsidian-ground": {
+        "role": "neutral",
+        "displayName": "Obsidian Ground",
+        "canonical": "#0a0c10",
+        "tonalRamp": ["#06070a", "#0a0c10", "#12151d", "#1a1f2c", "#2c3345", "#525c73", "#9aa4bc", "#f3f5fa"]
+      },
+      "obsidian-surface": {
+        "role": "neutral",
+        "displayName": "Obsidian Surface",
+        "canonical": "#12151d",
+        "tonalRamp": ["#080a0e", "#12151d", "#171c27", "#242b3c", "#3c455c", "#69748f", "#adb6ca", "#f3f5fa"]
+      },
+      "porcelain-ground": {
+        "role": "neutral",
+        "displayName": "Porcelain Ground",
+        "canonical": "#f6f7fa",
+        "tonalRamp": ["#111521", "#2b3244", "#525c73", "#7d879e", "#b2bacb", "#dce0ea", "#eceff6", "#f6f7fa"]
+      },
+      "frost-ink": {
+        "role": "neutral",
+        "displayName": "Frost Ink",
+        "canonical": "#f3f5fa",
+        "tonalRamp": ["#111521", "#293040", "#4f586e", "#7c869c", "#adb5c7", "#d4d9e6", "#e8ebf2", "#f3f5fa"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Hero thesis and primary page titles with balanced wrapping." },
+      "headline": { "displayName": "Headline", "purpose": "Catalog section headings and detail panel titles." },
+      "title": { "displayName": "Card Title", "purpose": "Single-line theme names on 3-column cinema cards." },
+      "body": { "displayName": "Body", "purpose": "Subtitles, theme descriptions, and operational guidance." },
+      "data": { "displayName": "Data / Telemetry", "purpose": "Tabular counts, pagination indicators, and hex color codes." }
+    },
+    "shadows": [
+      { "name": "stage-dark", "value": "inset 0 1px 0 rgb(255 255 255 / 0.16), 0 28px 72px rgb(0 0 0 / 0.56), 0 2px 10px rgb(0 0 0 / 0.32)", "purpose": "Floating live Antigravity client showcase window in dark mode." },
+      { "name": "stage-light", "value": "inset 0 1px 0 rgb(255 255 255 / 0.85), 0 26px 68px rgb(17 21 33 / 0.14), 0 4px 16px rgb(17 21 33 / 0.06)", "purpose": "Floating live Antigravity client showcase window in light mode." },
+      { "name": "card-resting", "value": "inset 0 1px 0 rgb(255 255 255 / 0.08), 0 12px 32px rgb(0 0 0 / 0.34)", "purpose": "Resting gallery theme cards and sticky frosted filter dock." },
+      { "name": "card-hover", "value": "inset 0 1px 0 rgb(255 255 255 / 0.14), 0 22px 48px rgb(0 0 0 / 0.48)", "purpose": "Hovered wide cinema theme card lift." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Standard 150-240ms control hover, button press, and card lift transitions." },
+      { "name": "ease-expo", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "420ms layered wallpaper crossfade and synchronized workspace chrome transitions." }
+    ],
+    "breakpoints": [
+      { "name": "wide", "value": "1280px" },
+      { "name": "compact-dock", "value": "1080px" },
+      { "name": "tablet", "value": "960px" },
+      { "name": "mobile", "value": "760px" },
+      { "name": "narrow-mobile", "value": "560px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Action Pill",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "High-contrast Cobalt Prism capsule button for client download and one-click theme install.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 4v11\"/><path d=\"m7.5 11.5 4.5 4.5 4.5-4.5\"/><path d=\"M5 19.5h14\"/></svg><span>下载 Windows 客户端</span></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 7px; padding: 12px 22px; min-height: 46px; border: 1px solid transparent; border-radius: 999px; background: var(--accent, #4c5ce6); color: #ffffff; font-weight: 600; font-size: 0.95rem; cursor: pointer; box-shadow: 0 4px 14px rgb(0 0 0 / 0.26); transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 140ms; } .ds-btn-primary:hover { background: var(--accent-hover, #3f4fd8); } .ds-btn-primary:active { transform: translateY(1px); } .ds-btn-primary:focus-visible { outline: 2px solid #94a5ff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Action Pill",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Layered surface pill for browsing catalog, ZIP downloads, and favoriting.",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\">浏览 262 套主题</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; gap: 7px; padding: 12px 22px; min-height: 46px; border-radius: 999px; background: var(--surface, #12151d); border: 1px solid var(--control-line, rgb(255 255 255 / 0.14)); color: var(--ink, #f3f5fa); font-weight: 600; font-size: 0.95rem; cursor: pointer; transition: background-color 160ms, border-color 160ms; } .ds-btn-secondary:hover { background: var(--raised, #1a1f2c); border-color: var(--hover-line, rgb(142 160 255 / 0.44)); } .ds-btn-secondary:focus-visible { outline: 2px solid #94a5ff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Segmented Source Filter",
+      "kind": "nav",
+      "description": "Capsule segmented control used in the sticky filter dock, appearance toggle, and preview switchers.",
+      "html": "<div class=\"ds-segmented\" role=\"group\"><button type=\"button\" aria-pressed=\"true\">全部</button><button type=\"button\" aria-pressed=\"false\">内置主题</button><button type=\"button\" aria-pressed=\"false\">主题库</button></div>",
+      "css": ".ds-segmented { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--raised, #1a1f2c); border: 1px solid var(--line, rgb(255 255 255 / 0.09)); } .ds-segmented button { min-height: 32px; padding: 5px 13px; border: 0; border-radius: 999px; background: transparent; color: var(--muted, #9aa4bc); font-size: 0.855rem; font-weight: 500; cursor: pointer; transition: background-color 150ms, color 150ms; } .ds-segmented button:hover { color: var(--ink, #f3f5fa); } .ds-segmented button[aria-pressed=\"true\"] { background: var(--surface, #12151d); color: var(--ink, #f3f5fa); font-weight: 600; box-shadow: 0 2px 6px rgb(0 0 0 / 0.14); }"
+    },
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "refersTo": "search-input",
+      "description": "Pill search input with drawn SVG icon and AA+ placeholder contrast.",
+      "html": "<div class=\"ds-search\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.8-3.8\"/></svg><input type=\"search\" placeholder=\"搜索主题或作者\" aria-label=\"搜索主题或作者\" /></div>",
+      "css": ".ds-search { position: relative; display: inline-flex; align-items: center; color: var(--muted, #9aa4bc); } .ds-search svg { position: absolute; left: 13px; pointer-events: none; } .ds-search input { width: 224px; min-height: 40px; padding: 9px 14px 9px 36px; border-radius: 999px; border: 1px solid var(--control-line, rgb(255 255 255 / 0.14)); background: var(--field, #0e1118); color: var(--ink, #f3f5fa); font-size: 0.885rem; } .ds-search input::placeholder { color: var(--placeholder, #838fa9); opacity: 1; } .ds-search input:focus-visible { outline: 2px solid #94a5ff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Cinema Theme Card",
+      "kind": "card",
+      "refersTo": "gallery-card",
+      "description": "Wide 16:10 gallery card with unobstructed artwork, hover-reveal pill, and tabular metadata footer.",
+      "html": "<a class=\"ds-card\" href=\"#\"><div class=\"ds-card-media\"><span class=\"ds-card-pill\">查看并换肤</span></div><div class=\"ds-card-cap\"><div class=\"ds-card-top\"><strong>晨雾山水</strong><span>内置</span></div><div class=\"ds-card-foot\"><span>GuiMing</span><code>4 · 1</code></div></div></a>",
+      "css": ".ds-card { display: flex; flex-direction: column; width: 320px; border-radius: 18px; overflow: hidden; background: var(--surface, #12151d); border: 1px solid var(--line, rgb(255 255 255 / 0.09)); color: var(--ink, #f3f5fa); text-decoration: none; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 12px 32px rgb(0 0 0 / 0.34); transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms; } .ds-card:hover { transform: translateY(-4px); border-color: rgb(142 160 255 / 0.44); } .ds-card-media { position: relative; aspect-ratio: 16 / 10; background: linear-gradient(135deg, #271f3b, #4c5ce6); } .ds-card-pill { position: absolute; right: 12px; bottom: 12px; padding: 5px 11px; border-radius: 999px; background: rgb(10 12 16 / 0.86); color: #ffffff; font-size: 0.76rem; font-weight: 600; opacity: 0; transition: opacity 200ms; } .ds-card:hover .ds-card-pill { opacity: 1; } .ds-card-cap { display: grid; gap: 6px; padding: 14px 16px; } .ds-card-top, .ds-card-foot { display: flex; justify-content: space-between; align-items: center; } .ds-card-top span { padding: 2px 8px; border-radius: 999px; background: var(--raised, #1a1f2c); color: var(--muted, #9aa4bc); font-size: 0.74rem; } .ds-card-foot { color: var(--muted, #9aa4bc); font-size: 0.84rem; }"
+    },
+    {
+      "name": "Meta Badge Chip",
+      "kind": "chip",
+      "description": "Quiet capsule metadata indicator for source kind, appearance mode, and version numbers.",
+      "html": "<span class=\"ds-chip\">内置主题</span>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; background: var(--raised, #1a1f2c); border: 1px solid var(--line, rgb(255 255 255 / 0.09)); color: var(--muted, #9aa4bc); font-size: 0.77rem; font-weight: 550; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Glass Gallery Showcase",
+    "overview": "Antigravity Skin frames 262+ diverse Windows desktop wallpapers and UI color themes—ranging from pastel anime illustrations and Chinese ink-wash landscapes to cosmic photography—inside a disciplined, neutral architectural showcase inspired by Apple macOS Wallpaper Gallery, Arc Browser, and Craft. Because user artwork carries the full chromatic spectrum, the surrounding interface stays strictly neutral in deep obsidian (dark) and luminous porcelain mist (light), reserving its single cobalt-indigo prism accent—drawn directly from docs/images/project-icon.png—for primary install actions, active navigation pills, and selected theme states.\n\nThe opening viewport proves the product before explaining it: a live, interactive Windows Antigravity workspace window floats directly below a concise centered headline, letting first-time visitors compare stock chrome against real community skins and switch among six curated themes with synchronized chrome colors. Below, a sticky frosted filter dock floats above an unobstructed three-column cinema artwork grid.",
+    "keyCharacteristics": [
+      "Neutral Artwork-First Canvas: Pure obsidian (#0a0c10) and porcelain mist (#f6f7fa) grounds that never tint or fight community wallpapers.",
+      "Single-Voice Cobalt Prism Accent: High-contrast cobalt-indigo (#4c5ce6 dark / #4856e0 light) derived from the project emblem, paired with luminous periwinkle text (#94a5ff) on dark surfaces.",
+      "Tactile Frosted Chrome: Translucent top navigation and sticky filter dock with inner top-edge glass specular highlights and soft multi-layered depth shadows.",
+      "Self-Hosted Multilingual Type: Geometric display voice (Bricolage Grotesque) harmonized with self-hosted Noto Sans SC, IBM Plex Sans, and tabular JetBrains Mono telemetry figures.",
+      "Authentic Windows Product Truth: Native Windows caption controls (─, □, ×) and real synchronized theme palettes inside every interactive client preview."
+    ],
+    "rules": [
+      { "name": "The Neutral Frame Rule", "body": "Page backgrounds and card surfaces must remain neutral obsidian or porcelain; never wash the dark page with colored radial halos or saturated tinted backgrounds that compete with user wallpapers.", "section": "colors" },
+      { "name": "The Single Prism Voice Rule", "body": "Reserve Cobalt Prism strictly for primary actions, active selections, and focus rings; never use it as decorative gradients or background glows.", "section": "colors" },
+      { "name": "The Self-Hosted CJK Parity Rule", "body": "Chinese headings and body copy must render via self-hosted Noto Sans SC bundled into Next.js static media rather than falling back to legacy system CJK faces, keeping Latin and Chinese glyph weights visually unified.", "section": "typography" },
+      { "name": "The Functional Blur Rule", "body": "Only apply backdrop-filter: blur() to surfaces that genuinely float over changing imagery or scrolling content (sticky header, sticky filter dock, live window glass overlays); disable blur when a surface becomes static on mobile.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep dark (#0a0c10) and light (#f6f7fa) grounds strictly neutral so all 262+ community artworks render true to color.",
+      "Do use Windows caption controls (─, □, ×) and real theme palette tokens (resolvePreviewChrome) inside every Antigravity client preview.",
+      "Do keep every text, placeholder, and hover state at or above WCAG AA contrast (≥ 4.5:1 for body/controls, ≥ 3:1 for large headings).",
+      "Do use drawn 1.75px-stroke SVG icons from web/components/icons.tsx and bundle self-hosted fonts under web/app/ so Docker standalone images serve them locally.",
+      "Do honor prefers-reduced-motion: reduce across all hover lifts and wallpaper crossfades."
+    ],
+    "donts": [
+      "Don't add eyebrow kickers above display headings, decorative colored radial halos, or colored box-shadow glows on dark surfaces.",
+      "Don't place macOS traffic-light dots on Windows client mockups or hardcode one static panel tint across different theme previews.",
+      "Don't nest bordered rounded cards inside another bordered card (detail-panel uses hairline dividers for stats and footnotes).",
+      "Don't substitute Unicode symbols (★, ●, ↑) for icons or rely on Inter / unhosted system display fonts."
+    ]
+  }
+}

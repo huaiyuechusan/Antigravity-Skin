@@ -1,7 +1,10 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { resolveDraftPreviewSkin, resolveStockSkin } from '../lib/preview-palette';
 import { swatchKeys, themeTextLimits, type Draft, type Swatches } from '../lib/studio.mts';
+import { AntigravityPreview } from './antigravity-preview';
+import { IconUpload } from './icons';
 
 type Mode = 'light' | 'dark';
 type SetField = <Key extends keyof Draft>(key: Key, value: Draft[Key]) => void;
@@ -23,30 +26,47 @@ export function WorkspacePreview({ draft, image, mode, onModeChange }: {
   mode: Mode;
   onModeChange: (mode: Mode) => void;
 }) {
-  const swatches = draft[mode];
-  const style = {
-    '--preview-panel': swatches.panel, '--preview-base': swatches.background,
-    '--preview-text': swatches.text, '--preview-accent': swatches.accent, '--preview-overlay': draft.overlay,
-    '--preview-focus': `${draft.focusX * 100}% ${draft.focusY * 100}%`,
-  } as CSSProperties;
+  const [showChat, setShowChat] = useState(true);
+  const tokens = image ? resolveDraftPreviewSkin(draft, mode) : resolveStockSkin(mode);
+  const displayName = draft.name.trim() || '自定义主题';
 
   return (
     <>
-      <div className="section-heading">
+      <div className="section-heading preview-heading">
         <h2 id="preview-title">实时预览</h2>
-        <div className="segmented" role="group" aria-label="预览外观">
-          <button type="button" aria-pressed={mode === 'light'} onClick={() => onModeChange('light')}>浅色</button>
-          <button type="button" aria-pressed={mode === 'dark'} onClick={() => onModeChange('dark')}>深色</button>
+        <div className="preview-controls">
+          <div className="segmented stage-segmented" role="group" aria-label="预览场景">
+            <button type="button" aria-pressed={showChat} onClick={() => setShowChat(true)}>对话气泡</button>
+            <button type="button" aria-pressed={!showChat} onClick={() => setShowChat(false)}>纯净壁纸</button>
+          </div>
+          <div className="segmented stage-segmented" role="group" aria-label="预览外观">
+            <button type="button" aria-pressed={mode === 'light'} onClick={() => onModeChange('light')}>浅色</button>
+            <button type="button" aria-pressed={mode === 'dark'} onClick={() => onModeChange('dark')}>深色</button>
+          </div>
         </div>
       </div>
-      <div className="workspace-preview" style={style}>
-        <div className="workspace-bar"><span aria-hidden="true">● ● ●</span><span>Antigravity</span></div>
-        <div className="workspace-body">
-          {image && <img src={image} alt="" />}
-          <div className="workspace-side"><strong>工作区</strong><span>项目文件</span><span>会话</span><span>主题</span></div>
-          <div className="workspace-chat"><div><strong>欢迎回来</strong><span>今天想做些什么？</span></div><div className="workspace-composer">输入消息 <span aria-hidden="true">↑</span></div></div>
-        </div>
-      </div>
+      <AntigravityPreview
+        tokens={tokens}
+        wallpapers={image ? [{
+          id: 'studio-draft',
+          src: image,
+          focusX: draft.focusX,
+          focusY: draft.focusY,
+          visible: true,
+          eager: true,
+        }] : []}
+        showChat={showChat}
+        variant="studio"
+        conversation={image ? {
+          projectName: 'antigravity-skin',
+          sessionTitle: displayName,
+          userMessage: `预览「${displayName}」${mode === 'dark' ? '深色' : '浅色'}效果`,
+        } : {
+          projectName: 'antigravity-skin',
+          sessionTitle: '默认工作区外观',
+          userMessage: '上传壁纸后即可预览自定义皮肤效果',
+        }}
+      />
     </>
   );
 }
@@ -78,6 +98,7 @@ export function ThemeAppearanceFields({
         disabled={disabled} required={gallery} onChange={(event) => field('name', event.target.value)}
         placeholder="给这套主题起个名字" /></label>
       <label className="file-field">
+        <IconUpload size={18} />
         <span>{uploading ? '正在处理图片…' : hasWallpaper ? '更换壁纸' : '上传壁纸'}</span>
         <small>PNG、JPEG、WebP · 最大 16 MiB</small>
         <input aria-label={hasWallpaper && gallery ? '更换壁纸' : '上传壁纸'} type="file" accept="image/png,image/jpeg,image/webp"
@@ -109,8 +130,10 @@ export function ThemeAppearanceFields({
         <legend>{mode === 'dark' ? '深色配色' : '浅色配色'}</legend>
         {swatchKeys.map((key) => (
           <label key={key}>
-            <input type="color" aria-label={colorLabels[key]} value={swatches[key]} disabled={disabled}
-              onChange={(event) => field(mode, { ...swatches, [key]: event.target.value })} />
+            <span className="swatch-well" style={{ background: swatches[key] }}>
+              <input type="color" aria-label={colorLabels[key]} value={swatches[key]} disabled={disabled}
+                onChange={(event) => field(mode, { ...swatches, [key]: event.target.value })} />
+            </span>
             <span>{colorLabels[key]}<code>{swatches[key]}</code></span>
           </label>
         ))}

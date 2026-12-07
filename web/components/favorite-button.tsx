@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { IconHeart } from './icons';
 
 export function FavoriteButton({ themeId, favorited }: { themeId: string; favorited: boolean }) {
   const router = useRouter();
@@ -30,8 +31,15 @@ export function FavoriteButton({ themeId, favorited }: { themeId: string; favori
 
   return (
     <>
-      <button className="button secondary" type="button" disabled={saving || refreshing} onClick={() => void save()}>
-        {favorited ? '取消收藏' : '收藏主题'}
+      <button
+        className={favorited ? 'button secondary favorite-active' : 'button secondary'}
+        type="button"
+        aria-pressed={favorited}
+        disabled={saving || refreshing}
+        onClick={() => void save()}
+      >
+        <IconHeart size={16} filled={favorited} />
+        {favorited ? '已收藏' : '收藏主题'}
       </button>
       {error && <p className="error favorite-error" role="alert">{error}</p>}
     </>

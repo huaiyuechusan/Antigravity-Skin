@@ -7,8 +7,8 @@ import {
 export const swatchKeys = ['background', 'panel', 'accent', 'text'] as const;
 export type Swatches = Pick<Palette, (typeof swatchKeys)[number]>;
 export const themeTextLimits = { name: 80, author: 80, description: 1600, source: 500, license: 100 } as const;
-export const lightSwatches: Swatches = { background: '#e7eee9', panel: '#f2f7f3', accent: '#2a7556', text: '#203830' };
-export const darkSwatches: Swatches = { background: '#11211b', panel: '#1b3027', accent: '#a7e9c2', text: '#edf8f1' };
+export const lightSwatches: Swatches = { background: '#eef1f9', panel: '#f8f9fd', accent: '#4856e0', text: '#161b2a' };
+export const darkSwatches: Swatches = { background: '#0e111a', panel: '#161b29', accent: '#7f92ff', text: '#eef2fb' };
 
 export interface DraftInfo {
   themeId: string;

@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { IconArrowLeft } from '../../../../components/icons';
 import { canReview, currentUser } from '../../../../lib/auth.mts';
 import { loadGalleryThemeEditor } from '../../../../lib/gallery-theme-editor.mts';
 import { ReviewerGate } from '../../admin-ui';
@@ -19,7 +20,10 @@ export default async function EditGalleryThemePage({ params }: { params: Promise
 
   return (
     <main className="frame inner-page admin-page">
-      <Link className="back-link" href="/admin/gallery" prefetch={false}>返回广场管理</Link>
+      <Link className="back-link" href="/admin/gallery" prefetch={false}>
+        <IconArrowLeft size={15} />
+        <span>返回广场管理</span>
+      </Link>
       <div className="page-heading gallery-editor-heading">
         <div>
           <h1>编辑广场主题</h1>

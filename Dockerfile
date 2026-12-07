@@ -33,6 +33,7 @@ ENV GALLERY_ASSET_SOURCE=supabase
 
 COPY --from=builder --chown=node:node /app/web/.next/standalone /app
 COPY --from=builder --chown=node:node /app/web/.next/static /app/web/.next/static
+COPY --from=builder /app/web/app/fonts/OFL-*.txt /app/licenses/fonts/
 
 USER node
 EXPOSE 3000

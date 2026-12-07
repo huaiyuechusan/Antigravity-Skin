@@ -1,5 +1,6 @@
 import { headers } from 'next/headers';
 import Link from 'next/link';
+import { IconSliders } from '../../components/icons';
 import { Login, Logout } from '../../components/login';
 import { currentUser, loginProviders } from '../../lib/auth.mts';
 import { authorVersions } from '../../lib/community.mts';
@@ -42,7 +43,18 @@ export default async function AccountPage() {
                 </article>
               ))}
             </div>
-          ) : <div className="empty"><h3>还没有投稿</h3><p>在工作室完成主题后即可提交审核。</p></div>}
+          ) : (
+            <div className="empty">
+              <h3>还没有投稿</h3>
+              <p>在工作室完成主题后即可提交审核。</p>
+              <div className="actions empty-actions">
+                <Link className="button primary compact" href="/studio">
+                  <IconSliders size={14} />
+                  打开工作室
+                </Link>
+              </div>
+            </div>
+          )}
         </>
       )}
     </main>

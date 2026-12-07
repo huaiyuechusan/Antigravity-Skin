@@ -15,6 +15,7 @@ import { limitedBody } from '../lib/http.mts';
 import { deletedLibraryThemeIds } from '../lib/library-deletions.mts';
 import { libraryPackageUrl } from '../lib/library-packs.mts';
 import sourceModes from '../lib/legacy-appearance.json' with { type: 'json' };
+import sourceLooks from '../lib/legacy-looks.json' with { type: 'json' };
 
 const root = new URL('../../', import.meta.url);
 const target = galleryTarget();
@@ -48,7 +49,47 @@ const redistributablePreviews = new Set([
 ]);
 const artFiles = new Set<string>();
 const paletteKeys = ['background', 'panel', 'panelAlt', 'line', 'accent', 'text'] as const;
+const optionalPaletteKeys = ['secondary', 'highlight', 'muted'] as const;
 const paletteColor = /^(?:#[\da-f]{6}(?:[\da-f]{2})?|rgba\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*(?:0|0?\.\d+|1(?:\.0+)?)\s*\))$/i;
+
+interface LegacyLookRecord {
+  palette?: Record<string, string>;
+  darkPalette?: Record<string, string>;
+  art?: { focusX?: number; focusY?: number; overlay?: number; surfaceStyle?: string };
+}
+
+function readCheckedPalette(source: Record<string, unknown>, id: string) {
+  const result: Record<string, string> = {};
+  for (const key of paletteKeys) {
+    const color = source[key];
+    if (typeof color !== 'string' || !paletteColor.test(color)) throw new Error(`${id}: invalid ${key} preview color.`);
+    result[key] = color;
+  }
+  for (const key of optionalPaletteKeys) {
+    const color = source[key];
+    if (typeof color === 'string' && paletteColor.test(color)) result[key] = color;
+  }
+  return result as Pick<Palette, (typeof paletteKeys)[number]> & Partial<Pick<Palette, (typeof optionalPaletteKeys)[number]>>;
+}
+
+function lookFromStatic(entry: LegacyEntry, version: string, appearance: string) {
+  const cached = (sourceLooks as Record<string, LegacyLookRecord>)[version];
+  if (!cached?.palette) return undefined;
+  const base = { ...cached.palette, ...entry.colors };
+  const palette = readCheckedPalette(
+    appearance === 'dark' ? { ...base, ...cached.darkPalette, ...entry.darkColors } : base,
+    entry.id,
+  );
+  const darkSource = appearance === 'auto' && (cached.darkPalette || entry.darkColors)
+    ? { ...base, ...cached.darkPalette, ...entry.darkColors }
+    : undefined;
+  const darkPalette = darkSource ? readCheckedPalette(darkSource, entry.id) : undefined;
+  return {
+    palette,
+    ...(darkPalette ? { darkPalette } : {}),
+    ...(cached.art ? { art: cached.art } : {}),
+  };
+}
 
 interface LegacyEntry {
   id: string;
@@ -101,9 +142,11 @@ async function legacyPreview(entry: LegacyEntry) {
   const theme = { ...info, id: entry.id, name: entry.displayName ?? info.name, appearance, builtIn: entry.builtIn === true };
 
   if (removed.has(entry.id)) return { ...theme, cover: null };
+  const staticLook = lookFromStatic(entry, version, appearance);
   if (useSupabaseAssets) {
     return {
       ...theme,
+      ...staticLook,
       cover: null,
       coverAsset: legacyPreviewAssetPath(version),
       wallpaperAsset: legacyWallpaperAssetPath(version, entry.image),
@@ -112,16 +155,21 @@ async function legacyPreview(entry: LegacyEntry) {
 
   if (localWallpapers || redistributablePreviews.has(entry.id)) {
     const image = await legacyAsset(entry, entry.image);
-    return { ...theme, cover: await preview(`legacy-${version}.jpg`, image, 40_000_000) };
+    return { ...theme, ...staticLook, cover: await preview(`legacy-${version}.jpg`, image, 40_000_000) };
   }
-  const { colors } = JSON.parse(strFromU8(await legacyAsset(entry, 'theme.json'))) as { colors: Partial<Palette> };
-  const blended = { ...colors, ...entry.colors, ...(appearance === 'dark' ? entry.darkColors : undefined) };
-  const palette = Object.fromEntries(paletteKeys.map((key) => {
-    const color = blended[key];
-    if (typeof color !== 'string' || !paletteColor.test(color)) throw new Error(`${entry.id}: invalid ${key} preview color.`);
-    return [key, color];
-  })) as Pick<Palette, (typeof paletteKeys)[number]>;
-  return { ...theme, cover: null, palette };
+  if (staticLook) return { ...theme, ...staticLook, cover: null };
+  const { colors, darkColors, art } = JSON.parse(strFromU8(await legacyAsset(entry, 'theme.json'))) as {
+    colors: Partial<Palette>;
+    darkColors?: Partial<Palette>;
+    art?: { focusX?: number; focusY?: number; overlay?: number };
+  };
+  const base = { ...colors, ...entry.colors };
+  const palette = readCheckedPalette(appearance === 'dark' ? { ...base, ...darkColors, ...entry.darkColors } : base, entry.id);
+  const darkSource = appearance === 'auto' && (darkColors || entry.darkColors)
+    ? { ...base, ...darkColors, ...entry.darkColors }
+    : undefined;
+  const darkPalette = darkSource ? readCheckedPalette(darkSource, entry.id) : undefined;
+  return { ...theme, cover: null, palette, ...(darkPalette ? { darkPalette } : {}), ...(art ? { art } : {}) };
 }
 
 const entries = JSON.parse(catalogText) as LegacyEntry[];

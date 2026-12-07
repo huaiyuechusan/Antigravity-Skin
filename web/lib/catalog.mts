@@ -10,7 +10,8 @@ import { galleryThemeEdits, libraryDownloads, themeFavorites, themes, versions }
 import { paletteFromSwatches, type ThemeSettings } from './studio.mts';
 
 const catalog = new Map(entries.map((entry) => [entry.id, entry]));
-type CoverPalette = Pick<Palette, 'background' | 'panel' | 'panelAlt' | 'line' | 'accent' | 'text'>;
+export type CoverPalette = Pick<Palette, 'background' | 'panel' | 'panelAlt' | 'line' | 'accent' | 'text'>
+  & Partial<Pick<Palette, 'secondary' | 'highlight' | 'muted'>>;
 
 export interface GalleryTheme {
   id: string;
@@ -50,6 +51,8 @@ export function getLegacyThemes(): GalleryTheme[] {
       cover: cover ?? null,
       wallpaper,
       palette: entry.palette,
+      darkPalette: entry.darkPalette,
+      art: entry.art,
       downloads: 0,
       favorites: 0,
     };
@@ -79,10 +82,17 @@ function applyGalleryEdit(theme: GalleryTheme, { settings, artworkId }: typeof g
   } = settings;
   const artwork = artworkId ? galleryArtworkPaths(artworkId) : undefined;
   const colors = appearance === 'dark' ? dark : light;
+  const mergedArt = {
+    ...theme.art,
+    ...(focusX !== undefined ? { focusX } : {}),
+    ...(focusY !== undefined ? { focusY } : {}),
+    ...(overlay !== undefined ? { overlay } : {}),
+  };
   return {
-    ...theme, name, author, description, source, license, appearance, art: { focusX, focusY, overlay },
+    ...theme, name, author, description, source, license, appearance,
+    art: Object.keys(mergedArt).length ? mergedArt : undefined,
     palette: colors ? paletteFromSwatches(colors) : theme.palette,
-    darkPalette: appearance === 'auto' && dark ? paletteFromSwatches(dark) : undefined,
+    darkPalette: appearance === 'auto' && dark ? paletteFromSwatches(dark) : theme.darkPalette,
     cover: (artwork && publicThemeAssetUrl(artwork.preview)) ?? theme.cover,
     wallpaper: (artwork && publicThemeAssetUrl(artwork.wallpaper)) ?? theme.wallpaper,
   };

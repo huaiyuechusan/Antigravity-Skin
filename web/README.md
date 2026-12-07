@@ -1,6 +1,8 @@
 # Antigravity Skin 主题社区
 
-`/gallery` 展示 12 套内置主题、迁入主题库的 50 套主题以及已发布的社区投稿。Windows 客户端支持从网页一键应用这些主题。`/studio` 提供壁纸、焦点、蒙层和明暗配色预览，草稿保存在浏览器。`/account` 显示投稿进度和审核意见。审核员可在 `/admin` 审核投稿，并在 `/admin/gallery` 隐藏或恢复主题展示、指定顶部主图或恢复自动选图。隐藏后的主题可通过原链接访问、下载和换肤。
+`/gallery` 展示 12 套内置主题、迁入主题库的 50 套主题以及已发布的社区投稿。首页可以切换精选主题并比较原版与换肤效果。主题列表支持搜索、筛选和按下载数或收藏数排序。`/gallery/[id]` 可切换壁纸和工作区预览，并展示主题配色。Windows 客户端支持从网页一键应用主题。
+
+`/studio` 提供壁纸、焦点、蒙层和明暗配色预览，可切换对话气泡和纯净壁纸。草稿保存在浏览器。`/account` 显示投稿进度和审核意见。审核员可在 `/admin` 审核投稿，并在 `/admin/gallery` 隐藏或恢复主题、指定首页预览的默认主题或恢复自动选图。隐藏后的主题仍可通过原链接访问、下载和换肤。
 
 广场管理中的「删除主题」适用于社区投稿和有独立 ZIP 的主题库条目。确认后，站点关闭该主题的详情、下载和换肤入口，并清理 Supabase 素材。主题库 ZIP 从 Supabase 删除。社区投稿会同时清理 GitHub Release 附件、各版本和审核记录，删除附件需要 Release 仓库的 Contents 写权限。内置主题可在广场隐藏或恢复展示。外部清理失败时可在「待完成删除」中重试。运行主题库发布和素材同步任务时，使用站点的 `DATABASE_URL` 以跳过已删除的条目。
 
@@ -17,6 +19,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\web.ps1 -Task 
 
 打开 `http://localhost:3000/gallery`。页头可切换网站明暗配色，浏览器会记住选择。内置主题、迁入的主题库目录和工作室 ZIP 导出可直接使用，审核员可访问 `/admin`。`-Task check` 执行网站类型检查，`-Task build` 生成网站构建，`-Task start` 用相同的 `SITE_URL` 启动该构建。本地回环地址使用 `web/.next-local`，公开地址使用 `web/.next`。Windows 脚本共用仓库内的 Node.js、下载缓存和临时目录。
 
+构建时 Next.js 会从 Google Fonts 获取 Noto Sans SC。Bricolage Grotesque、IBM Plex Sans 和 JetBrains Mono 随项目构建。字体许可文本见 [app/fonts](app/fonts)，Docker 镜像也将其打包到 `/app/licenses/fonts/`。
+
 ## 配置投稿与审核
 
 1. 创建 Supabase 项目。从项目的 PostgreSQL 连接面板取得连接字符串并填入 `DATABASE_URL`。运行 `scripts/web.ps1 -Task db:migrate` 创建业务表、`theme-submissions` 私有桶、图片公开桶 `theme-assets` 和主题库 ZIP 公开桶 `theme-packs`。`SUPABASE_URL` 和 `SUPABASE_STORAGE_KEY` 使用该项目的 HTTPS 地址和服务端密钥。运行 `scripts/web.ps1 -Task sync:assets` 可将内置与主题库主题的原始壁纸和预览图上传至 `theme-assets`。
@@ -24,7 +28,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\web.ps1 -Task 
 3. 配置公开的 `GITHUB_RELEASE_REPOSITORY`、专用于主题附件的 `GITHUB_RELEASE_TAG` 和具有目标仓库 Contents 写权限的 `GITHUB_RELEASE_TOKEN`。如果该 Release 尚未创建，首次审核通过时网站会创建它，客户端下载页仍指向最新的客户端正式版。目标 Release 需要允许追加附件。同版本 ZIP 使用固定文件名和 SHA-256，以便审核重试时复用已传文件。设置 `GITHUB_DELETE_RELEASE_ASSETS_ON_WITHDRAW=true` 后，下架主题时会删除对应版本的 Release ZIP 附件；令牌需要具备删除附件的权限。
 4. 根据 `.env.example` 在 `web/.env.local` 设置本地变量。部署时将变量配置到 Node.js 网站的运行环境。`WEB_DEPLOY_HOOK_URL` 可选，用于在审核通过和下架时额外触发部署。
 
-升级已有站点时，先运行 `scripts/web.ps1 -Task db:migrate`，再发布主题库 ZIP。广场从该站点配置的 Supabase 项目提供主题库下载。
+升级到 v0.5.10 时，已运行 v0.5.9 的站点可以直接加载新镜像并重建网站容器。首次部署或升级包含数据库迁移、主题库更新的版本时，按部署说明应用迁移和同步素材。[生产部署说明](../deploy/README.md)
 
 主题广场显示本站下载和收藏数。下载 ZIP 与通过本站安装接口获取主题包会计入下载数。用户可在详情页登录后收藏，每个账号对同一主题计一次。
 

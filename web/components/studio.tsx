@@ -9,8 +9,8 @@ import {
 import { Login } from './login';
 import { ThemeAppearanceFields, ThemeDetailsFields, useWallpaperPreview, WorkspacePreview } from './theme-editor';
 
-export function Studio({ revision, signedIn, providers, sample }: {
-  revision?: DraftInfo; signedIn: boolean; providers: readonly LoginProvider[]; sample?: string;
+export function Studio({ revision, signedIn, providers }: {
+  revision?: DraftInfo; signedIn: boolean; providers: readonly LoginProvider[];
 }) {
   const draftKey = revision?.themeId ?? 'new';
   const [draft, updateDraft] = useState(() => blankDraft(revision));
@@ -110,8 +110,8 @@ export function Studio({ revision, signedIn, providers, sample }: {
   return (
     <div className="studio-grid">
       <section className="preview-section" aria-labelledby="preview-title">
-        <WorkspacePreview draft={draft} image={image ?? sample} mode={previewMode} onModeChange={setPreviewMode} />
-        <p className="muted small preview-note">{image ? '预览展示壁纸焦点、蒙层和工作区配色。' : '当前使用示例背景。上传壁纸后可以导出。'}</p>
+        <WorkspacePreview draft={draft} image={image} mode={previewMode} onModeChange={setPreviewMode} />
+        <p className="muted small preview-note">{image ? '预览展示壁纸焦点、蒙层和工作区配色。' : '当前使用默认 Antigravity 皮肤，上传壁纸后可预览自定义效果并导出。'}</p>
         <section className="studio-actions panel" aria-labelledby="export-title">
           <div>
             <h2 id="export-title">保存到本机</h2>

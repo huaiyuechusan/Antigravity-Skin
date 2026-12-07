@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
 import { Cover } from '../../../components/cover';
+import { IconSearch } from '../../../components/icons';
 import type { GalleryTheme } from '../../../lib/catalog.mts';
 import type { GalleryChange } from '../../../lib/gallery-display.mts';
 import { runBatch, type BatchFailure, type BatchProgress } from '../batch-actions';
@@ -200,7 +201,7 @@ export function GalleryManager({ themes, hiddenThemeIds, featured, featuredTheme
             ))}
           </div>
           <label className="search">
-            <span className="search-icon" aria-hidden="true"></span>
+            <IconSearch size={15} className="search-svg" />
             <input type="search" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }}
               placeholder="搜索主题或作者" aria-label="搜索主题或作者" />
           </label>

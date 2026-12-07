@@ -1,13 +1,22 @@
 import type { Metadata } from 'next';
+import { Noto_Sans_SC } from 'next/font/google';
 import { headers } from 'next/headers';
 import { getImageProps } from 'next/image';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import projectIcon from '../../docs/images/project-icon.png';
+import { IconGithub, IconStar } from '../components/icons';
 import { Navigation } from '../components/navigation';
 import { SiteAppearance } from '../components/site-appearance';
 import { currentUser } from '../lib/auth.mts';
 import './site.css';
+
+const notoSansSC = Noto_Sans_SC({
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+  preload: false,
+  variable: '--font-cjk',
+});
 
 const repository = 'huaiyuechusan/Antigravity-Skin';
 const repositoryURL = `https://github.com/${repository}`;
@@ -33,8 +42,14 @@ function RepositoryLink({ stars }: { stars?: number }) {
   const label = stars === undefined ? 'GitHub 仓库' : `GitHub 仓库，${stars.toLocaleString('zh-CN')} 颗星`;
   return (
     <a className="button compact secondary header-repository" href={repositoryURL} aria-label={label} title={label}>
-      GitHub
-      {stars !== undefined && <span className="repository-stars" aria-hidden="true">★ {compactCount.format(stars)}</span>}
+      <IconGithub size={15} />
+      <span>GitHub</span>
+      {stars !== undefined && (
+        <span className="repository-stars" aria-hidden="true">
+          <IconStar size={12} />
+          {compactCount.format(stars)}
+        </span>
+      )}
     </a>
   );
 }
@@ -73,14 +88,14 @@ async function HeaderAccount() {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="zh-CN" suppressHydrationWarning>
+    <html lang="zh-CN" className={notoSansSC.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: initializeAppearance }} /></head>
       <body>
         <header className="site-header">
           <div className="frame header-inner">
             <Link className="brand" href="/gallery">
               <img {...projectIconProps} className="brand-mark" />
-              <span>Antigravity <strong>Skin</strong></span>
+              <span className="brand-wordmark">Antigravity <strong>Skin</strong></span>
             </Link>
             <Navigation downloadURL={`${repositoryURL}/releases/latest`} />
             <div className="header-actions">
@@ -91,9 +106,19 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </div>
         </header>
         {children}
-        <footer className="frame site-footer">
-          <span>Antigravity Skin</span>
-          <a href={repositoryURL}>GitHub</a>
+        <footer className="site-footer-wrap">
+          <div className="frame site-footer">
+            <div className="footer-brand">
+              <strong>Antigravity Skin</strong>
+              <span className="muted">Windows 版 Antigravity 主题社区</span>
+            </div>
+            <nav className="footer-links" aria-label="页脚链接">
+              <Link href="/gallery">主题广场</Link>
+              <Link href="/studio">工作室</Link>
+              <a href={`${repositoryURL}/releases/latest`}>下载客户端</a>
+              <a href={repositoryURL}>GitHub</a>
+            </nav>
+          </div>
         </footer>
       </body>
     </html>

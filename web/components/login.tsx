@@ -3,6 +3,7 @@
 import { createAuthClient } from 'better-auth/react';
 import { useState } from 'react';
 import type { LoginProvider } from '../lib/auth.mts';
+import { IconGithub, IconLinuxDo } from './icons';
 
 const authClient = createAuthClient();
 const providerNames = { linuxdo: 'Linux DO', github: 'GitHub' } satisfies Record<LoginProvider, string>;
@@ -34,6 +35,7 @@ export function Login({ providers, next, before }: {
       {providers.map((provider, index) => (
         <button key={provider} type="button" className={`button ${index === 0 ? 'primary' : 'secondary'}`}
           disabled={Boolean(pending)} onClick={() => void signIn(provider)}>
+          {provider === 'github' ? <IconGithub size={16} /> : <IconLinuxDo size={16} />}
           {pending === provider ? '正在跳转…' : `使用 ${providerNames[provider]} 登录`}
         </button>
       ))}

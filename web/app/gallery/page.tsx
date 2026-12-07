@@ -1,32 +1,44 @@
-import Link from 'next/link';
-import { Cover } from '../../components/cover';
 import { Gallery } from '../../components/gallery';
+import { HeroStage } from '../../components/hero-stage';
+import type { GalleryTheme } from '../../lib/catalog.mts';
 import { galleryDisplay } from '../../lib/gallery-display.mts';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: '主题广场' };
 
+const downloadURL = 'https://github.com/huaiyuechusan/Antigravity-Skin/releases/latest';
+const curatedOrder = ['lucy-moon', 'guiming.ink.morning-mist', 'reze', 'milky-way', 'deepseek', 'cecilylove002'];
+
+function pickShowcaseThemes(
+  visibleThemes: GalleryTheme[],
+  featured: GalleryTheme | undefined,
+  featuredThemeId: string | null,
+): GalleryTheme[] {
+  const picked = featured && featured.id === featuredThemeId ? [featured] : [];
+  const seen = new Set(picked.map((theme) => theme.id));
+  const add = (theme?: GalleryTheme) => {
+    if (!theme || !theme.cover || seen.has(theme.id) || picked.length >= 6) return;
+    seen.add(theme.id);
+    picked.push(theme);
+  };
+
+  for (const [index, id] of curatedOrder.entries()) {
+    add(visibleThemes.find((theme) => theme.id === id));
+    if (index === 0) add(featured);
+  }
+  for (const theme of visibleThemes) {
+    add(theme);
+    if (picked.length >= 6) break;
+  }
+  return picked;
+}
+
 export default async function GalleryPage() {
-  const { visibleThemes, featured } = await galleryDisplay();
+  const { visibleThemes, featured, featuredThemeId } = await galleryDisplay();
+  const showcase = pickShowcaseThemes(visibleThemes, featured, featuredThemeId);
   return (
     <main className="frame gallery-page">
-      <section className="gallery-hero" aria-labelledby="gallery-title">
-        <div className="hero-content">
-          <span className="hero-kicker"><span></span> WINDOWS 主题社区</span>
-          <h1 id="gallery-title">给 Antigravity<br />换个风景</h1>
-          <p>探索社区壁纸与配色，或在工作室做一套自己的主题。</p>
-          <div className="actions">
-            <a className="button primary" href="#theme-list">浏览主题</a>
-            <Link className="button secondary" href="/studio">打开工作室</Link>
-          </div>
-        </div>
-        {featured && (
-          <Link className="featured-cover" href={`/gallery/${encodeURIComponent(featured.id)}`} prefetch={false}>
-            <Cover theme={featured} eager />
-            <div className="feature-caption"><span>{featured.name}</span><small>{featured.author}</small></div>
-          </Link>
-        )}
-      </section>
+      <HeroStage showcase={showcase} totalCount={visibleThemes.length} downloadURL={downloadURL} />
       <Gallery themes={visibleThemes} />
     </main>
   );
