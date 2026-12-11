@@ -9,7 +9,6 @@
 <p align="center">
   <a href="https://github.com/huaiyuechusan/Antigravity-Skin/releases/latest"><img src="https://img.shields.io/github/v/release/huaiyuechusan/Antigravity-Skin?label=Release&color=2563eb" alt="GitHub Release"></a>
   <img src="https://img.shields.io/badge/Windows-x64-475569" alt="Windows x64">
-  <a href="https://skin.aigpt4.top/gallery">打开在线主题广场</a>
 </p>
 
 <p align="center">
@@ -34,7 +33,7 @@ Antigravity Skin 在 Antigravity 左侧新增「主题」入口。点选预览�
 
 ## 在线主题广场
 
-广场收录 **12 套内置主题**、**50 套主题库作品**及审核通过的社区投稿。首页会显示当前可浏览的主题数。
+广场收录 **12 套内置主题**、**50 套主题库作品**及审核通过的社区投稿。首页会显示当前可浏览的主题数。[打开在线主题广场](https://skin.aigpt4.top/gallery)
 
 - **首页预览**可以切换精选主题，对比原版外观和换肤后的工作区，也可以隐藏对话气泡查看壁纸。
 - **浏览与筛选**支持按主题名或作者搜索，按内置主题、主题库、可下载 ZIP 和明暗模式筛选，可按最新发布、下载热度或收藏数排序。各卡片显示配色、下载和收藏数据。网站首次访问默认使用浅色外观，页头可切换深色。
