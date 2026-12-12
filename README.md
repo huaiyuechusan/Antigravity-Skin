@@ -19,6 +19,7 @@
   <a href="#导入壁纸">导入壁纸</a> ·
   <a href="#社区支持">社区支持</a> ·
   <a href="#致谢">致谢</a> ·
+  <a href="#开源许可">开源许可</a> ·
   <a href="#star-history">Star History</a>
 </p>
 
@@ -248,6 +249,12 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-windows.
 感谢为项目提交代码、修复和文档的贡献者。
 
 [查看贡献者](https://github.com/huaiyuechusan/Antigravity-Skin/graphs/contributors)
+
+## 开源许可
+
+Antigravity Skin 的原创代码采用 [MIT 许可证](LICENSE)。
+
+第三方主题、壁纸和字体按各自的许可使用。主题和壁纸的来源见[致谢](#致谢)，字体许可文本见 [web/app/fonts](web/app/fonts)。
 
 ## Star History
 
