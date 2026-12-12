@@ -47,10 +47,12 @@ interface SyncResult {
   error?: string;
 }
 
-function isHubUrl(value: string): boolean {
+export function isHubUrl(value: string): boolean {
   const url = URL.parse(value);
-  return url?.protocol === 'https:' && url.hostname === '127.0.0.1'
-    && url.port !== '' && url.username === '' && url.password === '';
+  return (url?.protocol === 'https:' || url?.protocol === 'http:')
+    && url.hostname === '127.0.0.1'
+    && url.port !== '' && url.port !== '0'
+    && url.username === '' && url.password === '';
 }
 
 const hubDocument = `Boolean(

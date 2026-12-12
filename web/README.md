@@ -28,7 +28,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\web.ps1 -Task 
 3. 配置公开的 `GITHUB_RELEASE_REPOSITORY`、专用于主题附件的 `GITHUB_RELEASE_TAG` 和具有目标仓库 Contents 写权限的 `GITHUB_RELEASE_TOKEN`。如果该 Release 尚未创建，首次审核通过时网站会创建它，客户端下载页仍指向最新的客户端正式版。目标 Release 需要允许追加附件。同版本 ZIP 使用固定文件名和 SHA-256，以便审核重试时复用已传文件。设置 `GITHUB_DELETE_RELEASE_ASSETS_ON_WITHDRAW=true` 后，下架主题时会删除对应版本的 Release ZIP 附件；令牌需要具备删除附件的权限。
 4. 根据 `.env.example` 在 `web/.env.local` 设置本地变量。部署时将变量配置到 Node.js 网站的运行环境。`WEB_DEPLOY_HOOK_URL` 可选，用于在审核通过和下架时额外触发部署。
 
-升级到 v0.5.11 时，已运行 v0.5.10 的站点可以直接加载新镜像并重建网站容器。首次部署或升级包含数据库迁移、主题库更新的版本时，按部署说明应用迁移和同步素材。[生产部署说明](../deploy/README.md)
+升级到 v0.5.12 时，已有站点可以加载新镜像并重建网站容器。此版本的新桌面客户端适配使用本地 HTTP 的 Antigravity Hub。首次部署或升级包含数据库迁移、主题库更新的版本时，按部署说明应用迁移和同步素材。[生产部署说明](../deploy/README.md)
 
 主题广场显示本站下载和收藏数。下载 ZIP 与通过本站安装接口获取主题包会计入下载数。用户可在详情页登录后收藏，每个账号对同一主题计一次。
 

@@ -104,7 +104,7 @@ Antigravity Skin 在 Antigravity 左侧新增「主题」入口。点选预览�
 
 **环境要求**为 Windows x64，并且已安装 Google Antigravity。安装器内置插件运行时，双击即可打开。
 
-**v0.5.11** 将网站的默认外观设为浅色。Windows 安装器可用于首次安装或升级。[查看发布说明](https://github.com/huaiyuechusan/Antigravity-Skin/releases/tag/v0.5.11)
+**v0.5.12** 修复 Antigravity Hub 改用本地 HTTP 后，主题入口和部分壁纸无法加载的问题。Windows 安装器可用于首次安装或升级。[查看发布说明](https://github.com/huaiyuechusan/Antigravity-Skin/releases/tag/v0.5.12)
 
 1. 打开 [GitHub Releases](https://github.com/huaiyuechusan/Antigravity-Skin/releases/latest)，下载 `Antigravity-Skin-Setup-<版本>-win-x64.exe`。
 2. 如果 Antigravity 正在运行，先从应用菜单退出。双击下载的 EXE，点击 **安装 / 更新**。

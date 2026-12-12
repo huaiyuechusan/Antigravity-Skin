@@ -37,6 +37,18 @@ const webTypes: Record<string, string> = {
   '.wav': 'audio/wav',
 };
 
+export function isAllowedMediaOrigin(origin: string | undefined, project: boolean): origin is string {
+  if (project && origin === 'null') return true;
+  if (!origin) return false;
+  const url = URL.parse(origin);
+  return Boolean(
+    url && url.origin === origin
+    && (url.protocol === 'https:' || url.protocol === 'http:')
+    && url.hostname === '127.0.0.1'
+    && url.port !== '' && url.port !== '0',
+  );
+}
+
 function byteRange(range: string, size: number): { start: number; end: number } | undefined {
   const match = /^bytes=(\d*)-(\d*)$/.exec(range);
   if (!match || (!match[1] && !match[2])) return;
@@ -148,8 +160,8 @@ export class WallpaperMediaServer {
       response.setHeader('Referrer-Policy', 'no-referrer');
       response.setHeader('Cache-Control', 'no-store');
       const origin = request.headers.origin;
-      if (/^https:\/\/127\.0\.0\.1:\d{1,5}$/.test(origin ?? '') || (route.project && origin === 'null')) {
-        response.setHeader('Access-Control-Allow-Origin', origin!);
+      if (isAllowedMediaOrigin(origin, route.project)) {
+        response.setHeader('Access-Control-Allow-Origin', origin);
         response.setHeader('Vary', 'Origin');
       }
       if (route.project) {
