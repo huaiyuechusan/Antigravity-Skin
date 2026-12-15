@@ -230,8 +230,11 @@ function paletteVariables(colors: Palette, prefix: 'whale' | 'skin'): string[] {
   });
 }
 
+const themeBody = 'body:is(.theme-standalone, [data-antigravity-skin-hub])';
+
 function modes(theme: ThemeLook): string {
-  const body = 'body.theme-standalone';
+  const body = themeBody;
+  const darkBody = `${body}:is(.theme-dark, .dark), html:is(.theme-dark, .dark) > ${body}`;
   const colorScheme = (selector: string, scheme: string) =>
     `html:has(> ${selector}), ${selector} { color-scheme: ${scheme} !important; }`;
   if (theme.appearance !== 'auto') {
@@ -248,9 +251,9 @@ ${body} { --skin-contrast: ${theme.appearance === 'dark' ? '#101013' : '#fff'}; 
   --skin-ink: #f6ede5;
   --skin-muted: #b7a9a2;`;
   return `${colorScheme(body, 'light')}
-${colorScheme(`${body}:is(.theme-dark, .dark)`, 'dark')}
+html:is(.theme-dark, .dark):has(> ${body}), html:has(> ${body}:is(.theme-dark, .dark)), ${darkBody} { color-scheme: dark !important; }
 ${body} { --skin-contrast: #fff; }
-${body}:is(.theme-dark, .dark) {
+${darkBody} {
 ${dark}
   --skin-contrast: #101013;
 }`;
@@ -277,7 +280,7 @@ function themeStylesheet(id: string, theme: ThemeLook, css: string, whale: boole
       );
     }
   }
-  return `body.theme-standalone {
+  return `${themeBody} {
   --antigravity-skin-theme: ${id};
 ${variables.join('\n')}
 }
@@ -285,10 +288,10 @@ ${whale ? '' : modes(theme)}
 ${css}`;
 }
 
-async function loadThemeCss(cssUrl: URL): Promise<string> {
+async function loadThemeCss(cssUrl: URL, root = assets): Promise<string> {
   const [theme, workspace] = await Promise.all([
     readFile(cssUrl, 'utf8'),
-    readFile(new URL('workspace.css', assets), 'utf8'),
+    readFile(new URL('workspace.css', root), 'utf8'),
   ]);
   return `${theme}\n${workspace}`;
 }
@@ -313,9 +316,9 @@ export async function loadTheme(theme: ThemeDefinition): Promise<ActiveTheme> {
 }
 
 export async function loadWallpaperTheme(
-  id: string, paletteTheme: ThemeDefinition | undefined, media?: WallpaperMedia, cover?: string,
+  id: string, paletteTheme: ThemeDefinition | undefined, media?: WallpaperMedia, cover?: string, root = assets,
 ): Promise<ActiveTheme> {
-  const css = await loadThemeCss(new URL('gallery.css', assets));
+  const css = await loadThemeCss(new URL('gallery.css', root), root);
   const look = { ...(paletteTheme ?? neutralLook), focusX: 0.5, focusY: 0.5, narrowFocusX: 0.5 };
   return {
     id,

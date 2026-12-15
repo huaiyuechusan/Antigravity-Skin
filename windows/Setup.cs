@@ -114,7 +114,7 @@ internal sealed class Setup : Form
         install.Enabled = uninstall.Enabled = open.Enabled = false;
         status.Text = mode == "install" ? "正在安装插件…" : "正在卸载插件…";
         try {
-            status.Text = await RunNode(source, "setup.mjs", mode + " \"" + programs + "\"");
+            status.Text = await RunNode(source, "setup.mjs", mode + " \"" + programs.TrimEnd('\\') + "\"");
             try { RegisterCommunityProtocol(mode == "install"); }
             catch (Exception error) { status.Text += "\r\n无法更新网页一键换肤入口。 " + error.Message; }
         }
@@ -199,7 +199,10 @@ internal sealed class Setup : Form
                 }
                 const string failure = "install-error ";
                 if (line.StartsWith(failure, StringComparison.Ordinal)) {
-                    if (splash != null) splash.Dispose();
+                    if (splash != null) {
+                        splash.Dispose();
+                        splash = null;
+                    }
                     MessageBox.Show(line.Substring(failure.Length), "Antigravity Skin", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return;
                 }
@@ -211,7 +214,10 @@ internal sealed class Setup : Form
                     splash.Show();
                 }
                 catch (Exception) {
-                    if (splash != null) splash.Dispose();
+                    if (splash != null) {
+                        splash.Dispose();
+                        splash = null;
+                    }
                 }
             };
             EventHandler start = null;
@@ -240,7 +246,7 @@ internal sealed class Setup : Form
     {
         string application;
         try {
-            application = RunNode(AppDomain.CurrentDomain.BaseDirectory, "import-theme.mjs", mode + " \"" + input + "\"")
+            application = RunNode(AppDomain.CurrentDomain.BaseDirectory, "import-theme.mjs", mode + " \"" + input.TrimEnd('\\') + "\"")
                 .GetAwaiter().GetResult();
             var expected = mode == "--select" ? ThemeIdPattern + @"(?: [0-9a-f]{64})?"
                 : "community-" + VersionPattern + @" [0-9a-f]{64}";

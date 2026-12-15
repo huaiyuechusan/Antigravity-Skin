@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { copyFile, cp, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, unlink, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { findAntigravity, powershell } from './antigravity.mjs';
@@ -26,11 +27,26 @@ function missing(error: NodeJS.ErrnoException): undefined {
   if (error.code !== 'ENOENT') throw error;
 }
 
+async function renameWithRetry(from: string, to: string, attempts = 8): Promise<void> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      await rename(from, to);
+      return;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException | undefined)?.code;
+      if (attempt >= attempts - 1 || (code !== 'EPERM' && code !== 'EBUSY' && code !== 'EACCES')) {
+        throw error;
+      }
+      await delay(150);
+    }
+  }
+}
+
 async function writeAtomic(path: string, data: string | Buffer): Promise<void> {
   const temporary = join(dirname(path), `.antigravity-skin-${randomUUID()}.tmp`);
   try {
     await writeFile(temporary, data, { flag: 'wx' });
-    await rename(temporary, path);
+    await renameWithRetry(temporary, path);
   } finally {
     await unlink(temporary).catch(missing);
   }
@@ -72,9 +88,9 @@ async function createShortcut(path: string, launcher: string, executable: string
     '$link.IconLocation = $env:ANTIGRAVITY_SKIN_SHORTCUT_ICON + ",0"',
     '$link.Save()',
   ].join('\n');
-  await exec(powershell, ['-NoProfile', '-NonInteractive', '-Command', command], {
+  await exec(powershell, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', command], {
     windowsHide: true,
-    timeout: 8_000,
+    timeout: 12_000,
     env: {
       ...process.env,
       ANTIGRAVITY_SKIN_SHORTCUT_FILE: path,
@@ -102,9 +118,9 @@ async function stopInstalledProcesses(installed: string): Promise<void> {
     '}',
   ].join('\n');
   try {
-    await exec(powershell, ['-NoProfile', '-NonInteractive', '-Command', command], {
+    await exec(powershell, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', command], {
       windowsHide: true,
-      timeout: 8_000,
+      timeout: 12_000,
       env: { ...process.env, ANTIGRAVITY_SKIN_INSTALLED_ROOT: installed },
     });
   } catch (error) {
@@ -177,7 +193,7 @@ async function setup(install: boolean, programs: string): Promise<void> {
         );
       }
       await stopInstalledProcesses(installed);
-      await rename(installed, backup).catch((error: NodeJS.ErrnoException) => {
+      await renameWithRetry(installed, backup).catch((error: NodeJS.ErrnoException) => {
         if (error.code === 'EPERM' || error.code === 'EBUSY' || error.code === 'EACCES') {
           throw new Error('旧版插件目录仍被占用。请关闭正在使用该目录的程序后再试。');
         }
@@ -186,19 +202,19 @@ async function setup(install: boolean, programs: string): Promise<void> {
       moved = true;
     }
     if (install) {
-      await rename(payload, installed);
+      await renameWithRetry(payload, installed);
       promoted = true;
     }
     for (const shortcut of shortcuts) {
-      if (install) await rename(shortcut.temporary, shortcut.path);
+      if (install) await renameWithRetry(shortcut.temporary, shortcut.path);
       else if (existing) await unlink(shortcut.path).catch(missing);
       shortcut.changed = install || Boolean(existing);
     }
     await register(join(root, 'config.json'), install);
   } catch (error) {
     try {
-      if (promoted) await rename(installed, payload);
-      if (moved) await rename(backup, installed);
+      if (promoted) await renameWithRetry(installed, payload);
+      if (moved) await renameWithRetry(backup, installed);
       for (const shortcut of shortcuts) {
         if (!shortcut.changed) continue;
         if (shortcut.previous) await writeAtomic(shortcut.path, shortcut.previous);

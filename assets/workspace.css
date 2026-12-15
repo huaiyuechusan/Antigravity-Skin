@@ -1,4 +1,4 @@
-body.theme-standalone {
+body:is(.theme-standalone, [data-antigravity-skin-hub]) {
   --skin-workspace-opacity: 78%;
   --skin-workspace-bubble-opacity: 88%;
   --skin-workspace-response-opacity: 92%;
@@ -29,12 +29,12 @@ body.theme-standalone {
   background: var(--skin-workspace-wallpaper) !important;
 }
 
-body.theme-standalone:has([data-browser-hole]:not([data-browser-hole="false"])) {
+body:is(.theme-standalone, [data-antigravity-skin-hub]):has([data-browser-hole]:not([data-browser-hole="false"])) {
   background: transparent !important;
   isolation: isolate;
 }
 
-body.theme-standalone:has([data-browser-hole]:not([data-browser-hole="false"]))::before {
+body:is(.theme-standalone, [data-antigravity-skin-hub]):has([data-browser-hole]:not([data-browser-hole="false"]))::before {
   position: fixed;
   inset: 0;
   z-index: -2;
@@ -43,35 +43,35 @@ body.theme-standalone:has([data-browser-hole]:not([data-browser-hole="false"])):
   content: "";
 }
 
-body.theme-standalone:has([data-browser-hole]:not([data-browser-hole="false"]))::before,
-body.theme-standalone:has([data-browser-hole]:not([data-browser-hole="false"])) > [data-antigravity-skin-wallpaper] {
+body:is(.theme-standalone, [data-antigravity-skin-hub]):has([data-browser-hole]:not([data-browser-hole="false"]))::before,
+body:is(.theme-standalone, [data-antigravity-skin-hub]):has([data-browser-hole]:not([data-browser-hole="false"])) > [data-antigravity-skin-wallpaper] {
   mask: var(--skin-browser-wallpaper-mask, linear-gradient(transparent, transparent));
 }
 
 /* 毛玻璃会限制下拉菜单的层叠，展开时让标题栏沿用菜单原有的层级。 */
-body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
+body:is(.theme-standalone, [data-antigravity-skin-hub]):not(:has([data-browser-hole]:not([data-browser-hole="false"])))
   #root .agy-shell > :has([data-testid="title-menu-bar"] [data-testid="title-menu-bar-option"]) {
   z-index: 8000;
 }
 
-body.theme-standalone .agy-inset-shell {
+body:is(.theme-standalone, [data-antigravity-skin-hub]) .agy-inset-shell {
   --card-edge: light-dark(rgb(0 0 0 / 0.12), rgb(255 255 255 / 0.1));
   --sash-line: light-dark(rgb(0 0 0 / 0.085), rgb(255 255 255 / 0.22));
   --sash-glow: light-dark(rgb(0 0 0 / 0.02), rgb(255 255 255 / 0.05));
 }
 
-body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
+body:is(.theme-standalone, [data-antigravity-skin-hub]):not(:has([data-browser-hole]:not([data-browser-hole="false"])))
   #root .agy-inset-shell {
   --card-gap: 0px;
   --card-radius: 0px;
 }
 
-body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
+body:is(.theme-standalone, [data-antigravity-skin-hub]):not(:has([data-browser-hole]:not([data-browser-hole="false"])))
   #root .agy-sheet[data-sheet-inset] [data-main-content-body]::after {
   box-shadow: none;
 }
 
-body.theme-standalone #root .agy-inset-shell :is(
+body:is(.theme-standalone, [data-antigravity-skin-hub]) #root .agy-inset-shell :is(
     div:has(> [data-testid="toggle-aux-sidebar"]),
     div:has(> [data-testid="toggle-maximize-pane"]),
     [data-testid="right-cluster-fade"],
@@ -81,7 +81,7 @@ body.theme-standalone #root .agy-inset-shell :is(
   background-image: none !important;
 }
 
-body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"])))
+body:is(.theme-standalone, [data-antigravity-skin-hub]):not(:has([data-browser-hole]:not([data-browser-hole="false"])))
   #root .agy-sheet[data-sheet-inset]
   .browser-hole-opaque:has(> [data-main-content-body]):not(:has(
     [data-testid="conversation-view"],
@@ -93,7 +93,7 @@ body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false
   background-color: var(--background) !important;
 }
 
-body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"]))):has(
+body:is(.theme-standalone, [data-antigravity-skin-hub]):not(:has([data-browser-hole]:not([data-browser-hole="false"]))):has(
   .agy-sheet[data-sheet-inset] [data-main-content-body]
 ):not(:has(
   .agy-sheet[data-sheet-inset] [data-main-content-body] :is(
@@ -103,11 +103,11 @@ body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false
     .agy-home,
     .onboarding-shell
   )
-)) [role="navigation"][aria-label="Sidebar"] {
+)) [role="navigation"]:is([aria-label="Sidebar"], [data-agy-original-aria-label="Sidebar"], [data-antigravity-skin-sidebar]) {
   border-radius: 0;
 }
 
-body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false"]))):has(
+body:is(.theme-standalone, [data-antigravity-skin-hub]):not(:has([data-browser-hole]:not([data-browser-hole="false"]))):has(
   .agy-sheet[data-sheet-inset] [data-main-content-body]
 ):not(:has(
   .agy-sheet[data-sheet-inset] [data-main-content-body] :is(
@@ -121,19 +121,19 @@ body.theme-standalone:not(:has([data-browser-hole]:not([data-browser-hole="false
   background-color: var(--background);
 }
 
-body.theme-standalone #root .agy-sheet[data-sheet-inset]:is([data-side-panel-docked], [data-side-panel-maximized])
+body:is(.theme-standalone, [data-antigravity-skin-hub]) #root .agy-sheet[data-sheet-inset]:is([data-side-panel-docked], [data-side-panel-maximized])
   [data-side-panel-strip],
-body.theme-standalone #root [data-testid="builtin-browser-pane"] > .shrink-0.border-b {
+body:is(.theme-standalone, [data-antigravity-skin-hub]) #root [data-testid="builtin-browser-pane"] > .shrink-0.border-b {
   background-color: var(--background) !important;
   border-bottom-color: var(--border) !important;
 }
 
-body.theme-standalone #root [data-side-panel-body]:has([data-testid="side-panel-new-tab-view"]) {
+body:is(.theme-standalone, [data-antigravity-skin-hub]) #root [data-side-panel-body]:has([data-testid="side-panel-new-tab-view"]) {
   background-color: rgb(from var(--background) r g b / var(--skin-workspace-opacity)) !important;
 }
 
 /* 浏览器打开时，原生会话窗格会补上实色底板，覆盖下方壁纸。 */
-body.theme-standalone[data-has-browser-hole="true"] #root .agy-sheet[data-sheet-inset] :is(
+body:is(.theme-standalone, [data-antigravity-skin-hub])[data-has-browser-hole="true"] #root .agy-sheet[data-sheet-inset] :is(
   .browser-hole-opaque:has([data-main-content-body]),
   [data-main-content-body],
   [data-main-content-body] [data-pane-id]
@@ -147,56 +147,56 @@ body.theme-standalone[data-has-browser-hole="true"] #root .agy-sheet[data-sheet-
   background-image: none !important;
 }
 
-body.theme-standalone [data-testid="conversation-list-sidebar"]
+body:is(.theme-standalone, [data-antigravity-skin-hub]) [data-testid="conversation-list-sidebar"]
   [data-sidebar-section-drop-id]:has(> [data-testid="section-header"], [data-testid="project-header-container"]) {
   background-color: transparent;
 }
 
-body.theme-standalone [data-testid="conversation-list-sidebar"]
+body:is(.theme-standalone, [data-antigravity-skin-hub]) [data-testid="conversation-list-sidebar"]
   :is([data-testid="section-header"], [data-testid="project-header-container"]) {
   background-color: rgb(from var(--sidebar) r g b / var(--skin-workspace-opacity));
   border-radius: 8px;
   backdrop-filter: var(--skin-workspace-blur, none);
 }
 
-body.theme-standalone [data-testid="conversation-list-sidebar"]
+body:is(.theme-standalone, [data-antigravity-skin-hub]) [data-testid="conversation-list-sidebar"]
   :is([data-testid="section-header"] > :is(.bg-sidebar, .bg-background), [data-testid="project-header"]) {
   background-color: transparent;
 }
 
-body.theme-standalone [data-testid="conversation-list-sidebar"] [data-testid="section-header"] h2 {
+body:is(.theme-standalone, [data-antigravity-skin-hub]) [data-testid="conversation-list-sidebar"] [data-testid="section-header"] h2 {
   color: var(--muted-foreground);
   font-weight: 600;
   opacity: 1;
 }
 
-body.theme-standalone [data-testid="conversation-list-sidebar"] [data-testid="project-header"] {
+body:is(.theme-standalone, [data-antigravity-skin-hub]) [data-testid="conversation-list-sidebar"] [data-testid="project-header"] {
   color: var(--foreground);
 }
 
-body.theme-standalone [data-testid="conversation-list-sidebar"]
+body:is(.theme-standalone, [data-antigravity-skin-hub]) [data-testid="conversation-list-sidebar"]
   [data-testid="project-header-container"]:is(:hover, :focus-within) [data-testid="project-header"] {
   background-color: color-mix(in srgb, var(--primary) 9%, transparent);
 }
 
-body.theme-standalone [data-testid="conversation-list-sidebar"] [data-testid="conversation-row-sidebar"] {
+body:is(.theme-standalone, [data-antigravity-skin-hub]) [data-testid="conversation-list-sidebar"] [data-testid="conversation-row-sidebar"] {
   --sidebar-muted: rgb(from var(--card) r g b / var(--skin-workspace-opacity));
   --color-sidebar-muted: var(--sidebar-muted);
 }
 
-body.theme-standalone [data-testid="conversation-list-sidebar"] [data-testid="conversation-row-sidebar"][data-selected="true"] {
+body:is(.theme-standalone, [data-antigravity-skin-hub]) [data-testid="conversation-list-sidebar"] [data-testid="conversation-row-sidebar"][data-selected="true"] {
   --skin-selected-row: color-mix(in srgb, var(--sidebar) 86%, var(--primary));
   --row-bg: rgb(from var(--skin-selected-row) r g b / var(--skin-workspace-opacity)) !important;
   background-color: var(--row-bg);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 25%, transparent);
 }
 
-body.theme-standalone [data-testid="conversation-view"] .agy-user-bubble-frame {
+body:is(.theme-standalone, [data-antigravity-skin-hub]) [data-testid="conversation-view"] .agy-user-bubble-frame {
   background-color: transparent;
   border-radius: 16px;
 }
 
-body.theme-standalone [data-testid="conversation-view"] [data-testid="user-message-bubble"].agy-user-bubble {
+body:is(.theme-standalone, [data-antigravity-skin-hub]) [data-testid="conversation-view"] [data-testid="user-message-bubble"].agy-user-bubble {
   --skin-user-bubble: color-mix(in srgb, var(--skin-reply-bg, var(--card)) 93%, var(--primary));
   background-color: rgb(from var(--skin-user-bubble) r g b / var(--skin-workspace-bubble-opacity));
   border-radius: 15px;
@@ -207,7 +207,7 @@ body.theme-standalone [data-testid="conversation-view"] [data-testid="user-messa
   -webkit-backdrop-filter: var(--skin-workspace-response-blur, none);
 }
 
-body.theme-standalone [data-testid="conversation-view"] [data-testid="agent-response"]:has(
+body:is(.theme-standalone, [data-antigravity-skin-hub]) [data-testid="conversation-view"] [data-testid="agent-response"]:has(
   > :is([data-step-list], [data-step-rows], [data-testid="turn-cards-container"]):not(:empty)
 ) {
   background-color: rgb(from var(--skin-reply-bg, var(--editor)) r g b / var(--skin-workspace-response-opacity));
@@ -221,17 +221,19 @@ body.theme-standalone [data-testid="conversation-view"] [data-testid="agent-resp
   -webkit-backdrop-filter: var(--skin-workspace-response-blur, none);
 }
 
-body.theme-standalone [data-slot="toggle-group"],
-body.theme-standalone[data-agy-theme] [data-slot="toggle-group"],
-body.theme-standalone.dark[data-agy-theme] [data-slot="toggle-group"] {
+body:is(.theme-standalone, [data-antigravity-skin-hub]) [data-slot="toggle-group"],
+body:is(.theme-standalone, [data-antigravity-skin-hub])[data-agy-theme] [data-slot="toggle-group"],
+body:is(.theme-standalone, [data-antigravity-skin-hub]).dark[data-agy-theme] [data-slot="toggle-group"],
+html.dark > body:is(.theme-standalone, [data-antigravity-skin-hub])[data-agy-theme] [data-slot="toggle-group"] {
   background-color: var(--onyx-well);
   border-color: var(--skin-workspace-outline);
   box-shadow: inset 0 1px 2px light-dark(rgb(10 10 12 / 0.04), rgb(0 0 0 / 0.28));
 }
 
-body.theme-standalone [data-slot="toggle-group"] > button[data-pressed],
-body.theme-standalone[data-agy-theme] [data-slot="toggle-group"] > button[data-pressed],
-body.theme-standalone.dark[data-agy-theme] [data-slot="toggle-group"] > button[data-pressed] {
+body:is(.theme-standalone, [data-antigravity-skin-hub]) [data-slot="toggle-group"] > button[data-pressed],
+body:is(.theme-standalone, [data-antigravity-skin-hub])[data-agy-theme] [data-slot="toggle-group"] > button[data-pressed],
+body:is(.theme-standalone, [data-antigravity-skin-hub]).dark[data-agy-theme] [data-slot="toggle-group"] > button[data-pressed],
+html.dark > body:is(.theme-standalone, [data-antigravity-skin-hub])[data-agy-theme] [data-slot="toggle-group"] > button[data-pressed] {
   background-color: var(--onyx-key);
   color: var(--foreground);
   box-shadow:
@@ -241,8 +243,9 @@ body.theme-standalone.dark[data-agy-theme] [data-slot="toggle-group"] > button[d
     0 3px 8px -2px light-dark(rgb(10 10 12 / 0.05), rgb(0 0 0 / 0.22));
 }
 
-body.theme-standalone[data-agy-theme] .surface-composer,
-body.theme-standalone.dark[data-agy-theme] .surface-composer {
+body:is(.theme-standalone, [data-antigravity-skin-hub])[data-agy-theme] .surface-composer,
+body:is(.theme-standalone, [data-antigravity-skin-hub]).dark[data-agy-theme] .surface-composer,
+html.dark > body:is(.theme-standalone, [data-antigravity-skin-hub])[data-agy-theme] .surface-composer {
   box-shadow:
     inset 0 1px 2px light-dark(rgb(10 10 12 / 0.02), rgb(0 0 0 / 0.275)),
     0 0 0 4px var(--onyx-frame),
@@ -250,8 +253,9 @@ body.theme-standalone.dark[data-agy-theme] .surface-composer {
     0 14px 36px -12px light-dark(rgb(10 10 12 / 0.08), rgb(0 0 0 / 0.36));
 }
 
-body.theme-standalone[data-agy-theme] .surface-composer > .surface-composer-card,
-body.theme-standalone.dark[data-agy-theme] .surface-composer > .surface-composer-card {
+body:is(.theme-standalone, [data-antigravity-skin-hub])[data-agy-theme] .surface-composer > .surface-composer-card,
+body:is(.theme-standalone, [data-antigravity-skin-hub]).dark[data-agy-theme] .surface-composer > .surface-composer-card,
+html.dark > body:is(.theme-standalone, [data-antigravity-skin-hub])[data-agy-theme] .surface-composer > .surface-composer-card {
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
     0 0 0 1px light-dark(rgb(10 10 12 / 0.06), rgb(255 255 255 / 0.075)),
@@ -259,8 +263,9 @@ body.theme-standalone.dark[data-agy-theme] .surface-composer > .surface-composer
     0 1px 3px light-dark(rgb(10 10 12 / 0.025), rgb(0 0 0 / 0.225));
 }
 
-body.theme-standalone[data-agy-theme] .surface-composer:focus-within > .surface-composer-card,
-body.theme-standalone.dark[data-agy-theme] .surface-composer:focus-within > .surface-composer-card {
+body:is(.theme-standalone, [data-antigravity-skin-hub])[data-agy-theme] .surface-composer:focus-within > .surface-composer-card,
+body:is(.theme-standalone, [data-antigravity-skin-hub]).dark[data-agy-theme] .surface-composer:focus-within > .surface-composer-card,
+html.dark > body:is(.theme-standalone, [data-antigravity-skin-hub])[data-agy-theme] .surface-composer:focus-within > .surface-composer-card {
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
     0 0 0 1px light-dark(rgb(10 10 12 / 0.09), rgb(255 255 255 / 0.105)),
@@ -268,16 +273,18 @@ body.theme-standalone.dark[data-agy-theme] .surface-composer:focus-within > .sur
     0 2px 4px light-dark(rgb(10 10 12 / 0.03), rgb(0 0 0 / 0.25));
 }
 
-body.theme-standalone[data-agy-theme] .agy-sidebar-raised,
-body.theme-standalone.dark[data-agy-theme] .agy-sidebar-raised {
+body:is(.theme-standalone, [data-antigravity-skin-hub])[data-agy-theme] .agy-sidebar-raised,
+body:is(.theme-standalone, [data-antigravity-skin-hub]).dark[data-agy-theme] .agy-sidebar-raised,
+html.dark > body:is(.theme-standalone, [data-antigravity-skin-hub])[data-agy-theme] .agy-sidebar-raised {
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
     inset 0 0 0 1px var(--skin-workspace-outline),
     0 1px 2px light-dark(rgb(10 10 12 / 0.06), rgb(0 0 0 / 0.3));
 }
 
-body.theme-standalone[data-agy-theme] .agy-sidebar-raised:hover,
-body.theme-standalone.dark[data-agy-theme] .agy-sidebar-raised:hover {
+body:is(.theme-standalone, [data-antigravity-skin-hub])[data-agy-theme] .agy-sidebar-raised:hover,
+body:is(.theme-standalone, [data-antigravity-skin-hub]).dark[data-agy-theme] .agy-sidebar-raised:hover,
+html.dark > body:is(.theme-standalone, [data-antigravity-skin-hub])[data-agy-theme] .agy-sidebar-raised:hover {
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
     inset 0 0 0 1px color-mix(in srgb, var(--foreground) 18%, transparent),

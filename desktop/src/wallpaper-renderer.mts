@@ -18,6 +18,17 @@ interface WallpaperRenderer {
   clear(): boolean;
 }
 
+export function syncThemeBodyMarker(enabled: boolean): void {
+  const { body } = document;
+  if (!body) return;
+  const marker = 'data-antigravity-skin-hub';
+  if (enabled) {
+    if (body.getAttribute(marker) !== '1') body.setAttribute(marker, '1');
+  } else {
+    body.removeAttribute(marker);
+  }
+}
+
 export function syncBrowserWallpaperMask(enabled: boolean): void {
   const scope = globalThis as typeof globalThis & { __antigravitySkinStopBrowserMask?: () => void };
   if (!enabled) {

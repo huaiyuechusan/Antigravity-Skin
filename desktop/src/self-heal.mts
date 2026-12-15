@@ -108,7 +108,7 @@ async function defaultRunPowerShell(script: string, env: NodeJS.ProcessEnv): Pro
     const { stdout } = await exec(
       powershell,
       ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
-      { windowsHide: true, timeout: 8_000, env },
+      { windowsHide: true, timeout: 12_000, env },
     );
     return stdout.trim();
   } catch {
@@ -204,12 +204,12 @@ async function windowsShortcutCandidates({
   ]);
   if (!sandbox) {
     const output = await runPowerShell(
-      '[Console]::OutputEncoding=[Text.Encoding]::UTF8; @([Environment]::GetFolderPath("Desktop"), [Environment]::GetFolderPath("Programs")) | ConvertTo-Json -Compress',
+      '[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false); @([Environment]::GetFolderPath("Desktop"), [Environment]::GetFolderPath("Programs")) | ConvertTo-Json -Compress',
       env,
     );
     if (output) {
       try {
-        const parsed = JSON.parse(output) as unknown;
+        const parsed = JSON.parse(output.replace(/^\uFEFF/, '')) as unknown;
         const list = Array.isArray(parsed) ? parsed : [parsed];
         for (const folder of list) {
           if (typeof folder === 'string' && folder) dirs.add(folder);
@@ -242,7 +242,7 @@ async function windowsShortcutCandidates({
 function parseStringArrayJson(raw: string | undefined): string[] {
   if (!raw) return [];
   try {
-    const parsed = JSON.parse(raw) as unknown;
+    const parsed = JSON.parse(raw.replace(/^\uFEFF/, '')) as unknown;
     const list = Array.isArray(parsed) ? parsed : [parsed];
     return list.filter((item): item is string => typeof item === 'string' && item.length > 0);
   } catch {
@@ -263,7 +263,7 @@ export async function configureAntigravityShortcuts({
   if (!candidates.length) return { updated: [] };
 
   const script = [
-    '[Console]::OutputEncoding = [Text.Encoding]::UTF8',
+    '[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)',
     '$paths = @()',
     'foreach ($item in ($env:ANTIGRAVITY_SKIN_LNK_LIST | ConvertFrom-Json)) { if ($item) { $paths += [string]$item } }',
     '$ws = New-Object -ComObject WScript.Shell',
@@ -329,7 +329,7 @@ export async function restoreAntigravityShortcuts({
 
   if (candidates.length) {
     const script = [
-      '[Console]::OutputEncoding = [Text.Encoding]::UTF8',
+      '[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)',
       '$paths = @()',
       'foreach ($item in ($env:ANTIGRAVITY_SKIN_LNK_LIST | ConvertFrom-Json)) { if ($item) { $paths += [string]$item } }',
       '$recordedSet = New-Object System.Collections.Generic.HashSet[string] ([System.StringComparer]::OrdinalIgnoreCase)',

@@ -9,7 +9,7 @@
 
 ## 1. 本地构建与导出 Docker 镜像
 
-升级已有站点时，可下载 [v0.5.12 Release](https://github.com/huaiyuechusan/Antigravity-Skin/releases/tag/v0.5.12) 中的 `Antigravity-Skin-Web-0.5.12-linux-amd64.tar.gz`，按发布说明核对 SHA-256，再以 `antigravity-skin-web.tar.gz` 为文件名上传部署。此版本沿用现有的数据库和 Supabase 素材。
+升级已有站点时，可下载 [v0.5.13 Release](https://github.com/huaiyuechusan/Antigravity-Skin/releases/tag/v0.5.13) 中的 `Antigravity-Skin-Web-0.5.13-linux-amd64.tar.gz`，按发布说明核对 SHA-256，再以 `antigravity-skin-web.tar.gz` 为文件名上传部署。此版本沿用现有的数据库和 Supabase 素材。
 
 从源码构建时，在项目根目录执行以下命令。首次部署或数据库、主题库、展示素材有变更时执行前两步。
 

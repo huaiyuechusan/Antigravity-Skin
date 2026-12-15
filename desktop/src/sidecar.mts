@@ -12,7 +12,7 @@ import {
   installedVersion, loadCommunityThemes, readCommunityVersion, saveCommunityVersion, type CommunityVersion,
 } from './community-theme.mjs';
 import { readHiddenBuiltIns, readSelection, saveHiddenBuiltIns, saveSelection } from './preferences.mjs';
-import { createDebugPortMonitor } from './self-heal.mjs';
+import { createDebugPortMonitor, hasInteractiveSession } from './self-heal.mjs';
 import { defaultTheme, loadCatalog, loadTheme, loadWallpaperTheme, startupAppearance, type ActiveTheme, type ThemeOption } from './theme-assets.mjs';
 import type { PickerRequest, PickerState, WallpaperDiscovery, WallpaperOption } from './theme-picker.mjs';
 import { ThemeSession } from './theme.mjs';
@@ -20,15 +20,35 @@ import { resolveWallpaperAddress, scanWallpapers, type Wallpaper } from './wallp
 import { WallpaperMediaServer, type MediaGrant } from './wallpaper-media.mjs';
 import { importedOption, loadWallpapers, removeWallpaperRecord, saveWallpaper, type ImportedWallpaper } from './wallpaper-themes.mjs';
 
-function claimSession(queue: ThemeApplication[]): Promise<Server | undefined> {
+export function claimSession(queue: ThemeApplication[], endpoint = sessionEndpoint): Promise<Server | undefined> {
   return new Promise((resolve, reject) => {
     const server = createServer((socket) => receiveApplication(socket, queue));
     server.once('error', (error: NodeJS.ErrnoException) => {
       if (error.code === 'EADDRINUSE') resolve(undefined);
       else reject(error);
     });
-    server.listen(sessionEndpoint, () => resolve(server));
+    server.listen(endpoint, () => resolve(server));
   });
+}
+
+export function isProcessAlive(
+  pid: number,
+  signal: (id: number, sig: 0) => void = (id, sig) => { process.kill(id, sig); },
+): boolean {
+  if (!Number.isInteger(pid) || pid <= 0) return true;
+  try {
+    signal(pid, 0);
+    return true;
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException | undefined)?.code;
+    return code !== 'ESRCH';
+  }
+}
+
+export interface RunSessionOptions {
+  shouldStop?: () => boolean;
+  onDiagnostic?: (key: string, message: string) => void;
+  pickerCss?: string;
 }
 
 async function readThemes() {
@@ -52,10 +72,11 @@ export async function runSession(
   themes: Awaited<ReturnType<typeof readThemes>> | undefined,
   onReady?: () => void,
   applications: ThemeApplication[] = [],
+  options: RunSessionOptions = {},
 ): Promise<void> {
   const [{ catalog, saved, imported, community, hiddenBuiltIns }, pickerCss] = await Promise.all([
     themes ?? readThemes(),
-    readFile(new URL('../assets/picker.css', import.meta.url), 'utf8'),
+    options.pickerCss ?? readFile(new URL('../assets/picker.css', import.meta.url), 'utf8'),
   ]);
   function option({ id, name, accent, preview, focusX, focusY }: ThemeOption): ThemeOption {
     return { id, name, accent, preview, focusX, focusY };
@@ -253,7 +274,7 @@ export async function runSession(
         }
       }
     }
-    while (!connection.closed) {
+    while (!connection.closed && !options.shouldStop?.()) {
       const request = requests.shift();
       if (request) {
         state = { ...state, error: undefined };
@@ -284,7 +305,23 @@ export async function runSession(
         }
         state = { ...state, receipt: request.ticket };
       }
-      const synced = await session.sync(active, state).catch(() => undefined);
+      let synced: Awaited<ReturnType<ThemeSession['sync']>> | undefined;
+      try {
+        synced = await session.sync(active, state);
+        if (synced.ready > 0) {
+          options.onDiagnostic?.('ready', '');
+        } else if (synced.error) {
+          options.onDiagnostic?.(`sync-error:${synced.error}`, `Theme sync error: ${synced.error}`);
+        } else if (synced.hubTargets > 0) {
+          options.onDiagnostic?.(
+            `hub-not-ready:${synced.hubTargets}`,
+            `Connected to Antigravity debug port (${synced.hubTargets} loopback target(s)), waiting for Hub document.`,
+          );
+        }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        options.onDiagnostic?.(`sync-throw:${message}`, `Theme sync threw: ${message}`);
+      }
       const pending = applications[0];
       if (pending && (synced?.ready || pending.expires <= Date.now())) {
         applications.shift();
@@ -298,6 +335,7 @@ export async function runSession(
         } catch (error) {
           pending.reply(themeError(error, '无法应用社区主题。'));
         }
+        if (options.shouldStop?.()) break;
       }
       if (synced?.ready && onReady) {
         onReady();
@@ -335,9 +373,20 @@ async function run(launch: boolean, application?: ThemeRequest): Promise<void> {
   const executable = await loadExecutable();
   const launcherPath = join(fileURLToPath(new URL('../', import.meta.url)), 'Launcher.exe');
   const monitor = launch ? undefined : createDebugPortMonitor({ executable, launcherPath });
+  const parentPid = !launch && hasInteractiveSession(process.env) && process.ppid > 0 && isProcessAlive(process.ppid)
+    ? process.ppid
+    : undefined;
+  let lastDiagnostic: string | undefined;
+  const logDiagnostic = (key: string, message: string) => {
+    if (lastDiagnostic === key) return;
+    lastDiagnostic = key;
+    if (message) console.error(`[antigravity-skin] ${message}`);
+  };
   let themes: Awaited<ReturnType<typeof readThemes>> | undefined;
   const applications: ThemeApplication[] = [];
   let lease = launch ? await claimSession(applications) : undefined;
+  let becameReady = false;
+  let launchApplyFailed = false;
   try {
     if (launch) {
       if (application && !lease) {
@@ -357,17 +406,46 @@ async function run(launch: boolean, application?: ThemeRequest): Promise<void> {
       if (application) applications.push({
         ...application,
         expires: Date.now() + 20_000,
-        reply: (error) => console.log(error ? `install-error ${error}` : 'applied'),
+        reply: (error) => {
+          if (error) {
+            launchApplyFailed = true;
+            console.log(`install-error ${error}`);
+          } else {
+            console.log('applied');
+          }
+        },
       });
     }
     const deadline = Date.now() + 15_000;
     for (;;) {
+      if (parentPid && !isProcessAlive(parentPid)) {
+        logDiagnostic('parent-exit', 'Antigravity host process exited; stopping sidecar.');
+        return;
+      }
+      if (!launch && !lease) {
+        lease = await claimSession(applications);
+        if (!lease) {
+          logDiagnostic('standby', 'Another Antigravity Skin session is active; standing by.');
+          await delay(3_000);
+          continue;
+        }
+      }
       const connection = await attachAntigravity(executable);
       if (connection) {
         monitor?.onConnected();
         try {
-          if (!launch) lease = await claimSession(applications);
-          if (lease) await runSession(connection, themes, launch ? () => console.log('ready') : undefined, applications);
+          if (lease) {
+            await runSession(
+              connection,
+              themes,
+              launch ? () => { becameReady = true; console.log('ready'); } : undefined,
+              applications,
+              {
+                shouldStop: () => (launch ? launchApplyFailed && !becameReady : Boolean(parentPid && !isProcessAlive(parentPid))),
+                onDiagnostic: logDiagnostic,
+              },
+            );
+          }
         } finally {
           connection.close();
           lease?.close();
@@ -375,6 +453,9 @@ async function run(launch: boolean, application?: ThemeRequest): Promise<void> {
         }
         if (launch) return;
       } else {
+        for (const pending of applications.splice(0)) {
+          pending.reply('Antigravity 未开启调试接口，请从应用菜单退出 Antigravity，再从开始菜单打开 Antigravity (Skin)。');
+        }
         await monitor?.onMissing();
       }
       if (launch && Date.now() >= deadline) {

@@ -3,7 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type { CdpConnection } from './cdp.mjs';
 import { defaultTheme, themeIdPattern, type ActiveTheme, type ThemeOption } from './theme-assets.mjs';
 import { installPicker, pickerBinding, pickerWorld, type PickerRequest, type PickerState } from './theme-picker.mjs';
-import { installWallpaperRenderer, syncBrowserWallpaperMask, type StagedWallpaper } from './wallpaper-renderer.mjs';
+import { installWallpaperRenderer, syncBrowserWallpaperMask, syncThemeBodyMarker, type StagedWallpaper } from './wallpaper-renderer.mjs';
 
 interface TargetInfo {
   targetId: string;
@@ -43,6 +43,7 @@ interface FrameTree {
 
 interface SyncResult {
   ready: number;
+  hubTargets: number;
   poster?: string;
   error?: string;
 }
@@ -55,37 +56,65 @@ export function isHubUrl(value: string): boolean {
     && url.username === '' && url.password === '';
 }
 
-const hubDocument = `Boolean(
-  document.body?.classList.contains('theme-standalone') &&
-  document.getElementById('root') &&
-  Array.from(document.scripts).some(script => script.src === location.origin + '/main.js') &&
-  Array.from(document.styleSheets).some(sheet => sheet.href === location.origin + '/jetbox.css')
-)`;
+export const hubDocument = `(() => {
+  const body = document.body;
+  if (!body || !document.getElementById('root')) return false;
+  const sameOriginPath = (value, pattern) => {
+    if (typeof value !== 'string' || !value) return false;
+    try {
+      const url = new URL(value, location.href);
+      return url.origin === location.origin && pattern.test(url.pathname);
+    } catch {
+      return false;
+    }
+  };
+  const hasStandaloneBody = Boolean(
+    document.body?.classList.contains('theme-standalone') ||
+    body.hasAttribute('data-agy-theme')
+  );
+  const mainScriptPattern = /^\\/(?:assets\\/)?main(?:[.-][^\\/]+)?\\.js$/i;
+  const hubStylePattern = /^\\/(?:assets\\/)?(?:jetbox|compiled_tailwind)(?:[.-][^\\/]+)?\\.css$/i;
+  const hasHubScript = Array.from(document.scripts).some((script) => sameOriginPath(script.src, mainScriptPattern));
+  const hasHubStyle = Array.from(document.styleSheets).some((sheet) => sameOriginPath(sheet.href, hubStylePattern))
+    || Array.from(document.querySelectorAll('link[rel~="stylesheet"][href]'))
+      .some((link) => sameOriginPath(link.getAttribute('href'), hubStylePattern));
+  const hasHostPreload = Boolean(globalThis.electronNative || globalThis.sshRemote);
+  const hasHubUi = Boolean(document.querySelector(
+    '[data-testid="sidebar-navigation-items"], [data-testid="conversation-view"], [data-testid="agent-input-box"], '
+    + '[data-testid="home-greeting"], [data-testid="title-menu-bar"], .agy-shell, .agy-inset-shell, .onboarding-shell, '
+    + 'a[href="/customizations"]'
+  ));
+  if (hasStandaloneBody && hasHubScript && hasHubStyle) return true;
+  if (hasHostPreload && (hasStandaloneBody || hasHubUi || hasHubScript || hasHubStyle)) return true;
+  return false;
+})()`;
 
 const syncTitleBarOverlayExpression = `(() => {
-  const api = window.electronNative;
-  if (!api || typeof api.setTitleBarOverlay !== 'function' || api.customWindowControls === true || !document.body) return;
-  const toHex = (value) => {
-    const probe = document.createElement('div');
-    probe.style.color = value;
-    document.body.appendChild(probe);
-    const computed = getComputedStyle(probe).color;
-    probe.remove();
-    if (!computed) return '';
-    const canvas = document.createElement('canvas');
-    canvas.width = 1;
-    canvas.height = 1;
-    const context = canvas.getContext('2d');
-    if (!context) return '';
-    context.fillStyle = computed;
-    context.fillRect(0, 0, 1, 1);
-    const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
-    if (a === 0) return '';
-    return '#' + [r, g, b].map((channel) => channel.toString(16).padStart(2, '0')).join('');
-  };
-  const color = toHex('var(--sidebar)') || toHex('var(--background)');
-  const symbolColor = toHex('var(--secondary-foreground)') || toHex('var(--foreground)');
-  if (color && symbolColor) void Promise.resolve(api.setTitleBarOverlay({ color, symbolColor })).catch(() => undefined);
+  try {
+    const api = window.electronNative;
+    if (!api || typeof api.setTitleBarOverlay !== 'function' || api.customWindowControls === true || !document.body) return;
+    const toHex = (value) => {
+      const probe = document.createElement('div');
+      probe.style.color = value;
+      document.body.appendChild(probe);
+      const computed = getComputedStyle(probe).color;
+      probe.remove();
+      if (!computed) return '';
+      const canvas = document.createElement('canvas');
+      canvas.width = 1;
+      canvas.height = 1;
+      const context = canvas.getContext('2d');
+      if (!context) return '';
+      context.fillStyle = computed;
+      context.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
+      if (a === 0) return '';
+      return '#' + [r, g, b].map((channel) => channel.toString(16).padStart(2, '0')).join('');
+    };
+    const color = toHex('var(--sidebar)') || toHex('var(--background)');
+    const symbolColor = toHex('var(--secondary-foreground)') || toHex('var(--foreground)');
+    if (color && symbolColor) void Promise.resolve(api.setTitleBarOverlay({ color, symbolColor })).catch(() => undefined);
+  } catch {}
 })()`;
 
 async function decodeWallpaper(mediaType: string, encoded: string): Promise<string> {
@@ -211,6 +240,7 @@ export class ThemeSession {
     const failure = results.find((result) => result.status === 'rejected');
     return {
       ready: ready.length,
+      hubTargets: targets.length,
       poster: ready.find((result) => result.poster)?.poster,
       error: failure?.reason instanceof Error ? failure.reason.message : undefined,
     };
@@ -371,7 +401,7 @@ export class ThemeSession {
           throw new Error('Antigravity 无法加载主题壁纸。');
         }
         wallpaper = url;
-        text = `body.theme-standalone { ${art.variable}: url("${wallpaper}"); }\n${text}`;
+        text = `body:is(.theme-standalone, [data-antigravity-skin-hub]) { ${art.variable}: url("${wallpaper}"); }\n${text}`;
       }
       if (page.navigation !== navigation) return;
       page.themeReady = false;
@@ -388,19 +418,22 @@ export class ThemeSession {
         if (page.navigation !== navigation) return;
         if (page.sheetId !== sheetId) throw new Error('主题样式连接已失效。');
       }
-      await this.pipe.send('Runtime.evaluate', {
-        expression: syncTitleBarOverlayExpression,
-        returnByValue: true,
-      }, sessionId).catch(() => undefined);
       const finish = stageId ? `commit(${JSON.stringify(stageId)})` : 'clear()';
       const finished = await this.#evaluate<boolean>(
         `(() => {
           const finished = globalThis.__antigravitySkinMedia?.${finish} ?? ${stageId === undefined};
-          if (finished) (${syncBrowserWallpaperMask.toString()})(${Boolean(theme)});
+          if (finished) {
+            (${syncThemeBodyMarker.toString()})(${Boolean(theme)});
+            (${syncBrowserWallpaperMask.toString()})(${Boolean(theme)});
+          }
           return finished;
         })()`, contextId, sessionId,
       );
       if (!finished) throw new Error('壁纸背景连接已失效。');
+      await this.pipe.send('Runtime.evaluate', {
+        expression: syncTitleBarOverlayExpression,
+        returnByValue: true,
+      }, sessionId).catch(() => undefined);
       page.wallpaper = wallpaper;
       applied = true;
       return poster;

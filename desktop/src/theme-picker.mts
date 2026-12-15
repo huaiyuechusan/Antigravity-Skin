@@ -48,9 +48,15 @@ export function installPicker(
   const host = document.createElement('div');
   host.setAttribute(marker, '');
   const shadow = host.attachShadow({ mode: 'closed' });
-  const pickerSheet = new CSSStyleSheet();
-  pickerSheet.replaceSync(stylesheet);
-  shadow.adoptedStyleSheets = [pickerSheet];
+  try {
+    const pickerSheet = new CSSStyleSheet();
+    pickerSheet.replaceSync(stylesheet);
+    shadow.adoptedStyleSheets = [pickerSheet];
+  } catch {
+    const style = document.createElement('style');
+    style.textContent = stylesheet;
+    shadow.append(style);
+  }
 
   function button(label: string, className?: string): HTMLButtonElement {
     const element = document.createElement('button');
@@ -506,12 +512,57 @@ export function installPicker(
     if (!confirmation.open) confirming = undefined;
   });
 
-  function mount(): void {
-    if (host.isConnected) return;
+  const sidebarMarker = 'data-antigravity-skin-sidebar';
+  const sidebarNavSelector = '[role="navigation"]:is([aria-label="Sidebar"], [data-agy-original-aria-label="Sidebar"])';
+  let markedSidebar: Element | undefined;
+
+  function markSidebar(element: Element | null | undefined): void {
+    const nav = element?.closest('[role="navigation"]')
+      ?? document.querySelector(sidebarNavSelector)
+      ?? document.querySelector('[data-testid="conversation-list-sidebar"]')?.closest('[role="navigation"]')
+      ?? undefined;
+    if (markedSidebar && markedSidebar !== nav) {
+      markedSidebar.removeAttribute(sidebarMarker);
+      markedSidebar = undefined;
+    }
+    if (nav && nav.getAttribute(sidebarMarker) !== '1') nav.setAttribute(sidebarMarker, '1');
+    markedSidebar = nav;
+  }
+
+  function isHorizontalRow(element: Element): boolean {
+    try {
+      const style = getComputedStyle(element);
+      return (style.display === 'flex' || style.display === 'inline-flex') && !style.flexDirection.startsWith('column');
+    } catch {
+      return false;
+    }
+  }
+
+  function findNavContainer(): Element | null {
     const nav = document.querySelector('[data-testid="sidebar-navigation-items"]');
-    const anchor = document.querySelector('[role="navigation"][aria-label="Sidebar"] a[href="/customizations"]');
-    const container = nav ?? anchor?.parentElement;
-    if (!container || container.querySelector(`[${marker}]`)) return;
+    if (nav) return nav;
+    const anchor = document.querySelector(
+      `${sidebarNavSelector} a[href="/customizations"], a[href="/customizations"], `
+      + '[role="navigation"] a[href="/automations"], [data-testid="agy-management-trigger"]',
+    );
+    if (anchor?.parentElement) {
+      let current: Element = anchor;
+      let parent: Element | null = current.parentElement;
+      while (parent && parent !== document.body && parent !== document.documentElement && isHorizontalRow(parent)) {
+        current = parent;
+        parent = current.parentElement;
+      }
+      if (parent && parent !== document.body && parent !== document.documentElement) return parent;
+    }
+    return document.querySelector(sidebarNavSelector)
+      ?? document.querySelector('[data-testid="conversation-list-sidebar"]')?.closest('[role="navigation"]')
+      ?? null;
+  }
+
+  function mount(): void {
+    const container = host.isConnected ? host.parentElement : findNavContainer();
+    markSidebar(container);
+    if (host.isConnected || !container || container.querySelector(`[${marker}]`)) return;
     container.append(host);
     trigger.setAttribute('aria-expanded', String(dialog.open));
   }
@@ -524,6 +575,8 @@ export function installPicker(
     clearTimeout(pending?.timer);
     if (confirmation.open) confirmation.close();
     if (dialog.open) dialog.close();
+    markedSidebar?.removeAttribute(sidebarMarker);
+    markedSidebar = undefined;
     host.remove();
     for (const url of [...builtInPreviews, ...importedPreviews]) URL.revokeObjectURL(url);
   };

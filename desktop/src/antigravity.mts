@@ -12,6 +12,7 @@ const portFile = process.env.ANTIGRAVITY_CDP_PORT_FILE || process.env.AGY_BROWSE
   || join(profile, 'DevToolsActivePort');
 const system32 = join(process.env.SystemRoot || 'C:\\Windows', 'System32');
 export const powershell = join(system32, 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+const netstat = join(system32, 'netstat.exe');
 
 async function existingAntigravity(candidate: string | undefined): Promise<string | undefined> {
   if (!candidate || !isAbsolute(candidate) || basename(candidate).toLowerCase() !== 'antigravity.exe') return;
@@ -28,11 +29,14 @@ export async function findAntigravity(custom = process.env.ANTIGRAVITY_EXE, env 
   const fromAgent = agentExe && isAbsolute(agentExe)
     ? join(dirname(dirname(dirname(agentExe))), 'Antigravity.exe')
     : undefined;
+  const localAppData = env.LOCALAPPDATA || (env === process.env ? join(homedir(), 'AppData', 'Local') : undefined);
+  const programFiles = env.ProgramFiles || env.PROGRAMFILES;
+  const programFilesX86 = env['ProgramFiles(x86)'] || env['PROGRAMFILES(X86)'];
   const candidates = [
     fromAgent,
-    env.LOCALAPPDATA && join(env.LOCALAPPDATA, 'Programs', 'Antigravity', 'Antigravity.exe'),
-    env.ProgramFiles && join(env.ProgramFiles, 'Antigravity', 'Antigravity.exe'),
-    env['ProgramFiles(x86)'] && join(env['ProgramFiles(x86)'], 'Antigravity', 'Antigravity.exe'),
+    localAppData && join(localAppData, 'Programs', 'Antigravity', 'Antigravity.exe'),
+    programFiles && join(programFiles, 'Antigravity', 'Antigravity.exe'),
+    programFilesX86 && join(programFilesX86, 'Antigravity', 'Antigravity.exe'),
   ];
   for (const candidate of candidates) {
     const resolved = await existingAntigravity(candidate);
@@ -47,12 +51,15 @@ export async function resolveAntigravityExecutable(saved?: string, env = process
   const fromAgent = agentExe && isAbsolute(agentExe)
     ? join(dirname(dirname(dirname(agentExe))), 'Antigravity.exe')
     : undefined;
+  const localAppData = env.LOCALAPPDATA || (env === process.env ? join(homedir(), 'AppData', 'Local') : undefined);
+  const programFiles = env.ProgramFiles || env.PROGRAMFILES;
+  const programFilesX86 = env['ProgramFiles(x86)'] || env['PROGRAMFILES(X86)'];
   const candidates = [
     fromAgent,
     saved,
-    env.LOCALAPPDATA && join(env.LOCALAPPDATA, 'Programs', 'Antigravity', 'Antigravity.exe'),
-    env.ProgramFiles && join(env.ProgramFiles, 'Antigravity', 'Antigravity.exe'),
-    env['ProgramFiles(x86)'] && join(env['ProgramFiles(x86)'], 'Antigravity', 'Antigravity.exe'),
+    localAppData && join(localAppData, 'Programs', 'Antigravity', 'Antigravity.exe'),
+    programFiles && join(programFiles, 'Antigravity', 'Antigravity.exe'),
+    programFilesX86 && join(programFilesX86, 'Antigravity', 'Antigravity.exe'),
   ];
   const seen = new Set<string>();
   for (const candidate of candidates) {
@@ -66,6 +73,35 @@ export async function resolveAntigravityExecutable(saved?: string, env = process
   throw new Error('找不到 Antigravity App。自定义安装目录可用 ANTIGRAVITY_EXE 指定 Antigravity.exe。');
 }
 
+export function parseNetstatListeningPids(stdout: string, port: number): number[] {
+  if (!Number.isInteger(port) || port < 1 || port > 65_535) return [];
+  const listener = new RegExp(`^\\s*TCP\\s+(?:127\\.0\\.0\\.1|0\\.0\\.0\\.0):${port}\\s+0\\.0\\.0\\.0:0\\s+\\S+\\s+(\\d+)\\s*$`, 'i');
+  const pids: number[] = [];
+  const seen = new Set<number>();
+  for (const line of stdout.split(/\r?\n/)) {
+    const match = listener.exec(line);
+    if (!match) continue;
+    const pid = Number(match[1]);
+    if (Number.isInteger(pid) && pid > 0 && !seen.has(pid)) {
+      seen.add(pid);
+      pids.push(pid);
+    }
+  }
+  return pids;
+}
+
+export async function matchesExecutablePath(candidatePath: string, executable: string): Promise<boolean> {
+  const trimmed = candidatePath.trim();
+  if (!trimmed) return false;
+  const normalizedTarget = normalize(executable).toLowerCase();
+  if (normalize(trimmed).toLowerCase() === normalizedTarget) return true;
+  const [realCandidate, realTarget] = await Promise.all([
+    realpath(trimmed).catch(() => undefined),
+    realpath(executable).catch(() => undefined),
+  ]);
+  return Boolean(realCandidate && realTarget && normalize(realCandidate).toLowerCase() === normalize(realTarget).toLowerCase());
+}
+
 export async function attachAntigravity(executable: string): Promise<CdpConnection | undefined> {
   const contents = await readFile(portFile, 'utf8').catch(() => '');
   const [portText = '', address = ''] = contents.trim().split(/\r?\n/);
@@ -73,19 +109,35 @@ export async function attachAntigravity(executable: string): Promise<CdpConnecti
   if (!/^\d{1,5}$/.test(portText) || port < 1 || port > 65_535
     || !/^\/devtools\/browser\/[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(address)) return;
 
+  const netstatOutput = await exec(netstat, ['-ano', '-p', 'tcp'], {
+    windowsHide: true,
+    timeout: 6_000,
+  }).then(({ stdout }) => stdout).catch(() => '');
+  const pids = parseNetstatListeningPids(netstatOutput, port);
+  if (!pids.length) return;
+
   const command = [
-    '[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)',
-    `$listener = '^\\s*TCP\\s+127\\.0\\.0\\.1:${port}\\s+0\\.0\\.0\\.0:0\\s+.+?\\s+([0-9]+)\\s*$'`,
-    "& (Join-Path $env:SystemRoot 'System32\\netstat.exe') -ano -p tcp | ForEach-Object {",
-    '  if ($_ -match $listener) { (Get-Process -Id ([int]$Matches[1]) -ErrorAction SilentlyContinue).Path }',
+    '[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)',
+    `foreach ($procId in @(${pids.join(', ')})) {`,
+    '  $path = (Get-Process -Id $procId -ErrorAction SilentlyContinue).Path',
+    '  if (-not $path) {',
+    '    $path = (Get-CimInstance Win32_Process -Filter "ProcessId=$procId" -ErrorAction SilentlyContinue).ExecutablePath',
+    '  }',
+    '  if ($path) { Write-Output $path }',
     '}',
   ].join('\n');
-  const owner = await exec(powershell, ['-NoProfile', '-NonInteractive', '-Command', command], {
+  const owner = await exec(powershell, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', command], {
     windowsHide: true,
-    timeout: 4_000,
+    timeout: 8_000,
   }).then(({ stdout }) => stdout).catch(() => '');
-  const sameApp = owner.split(/\r?\n/).some((path) =>
-    path.trim() && normalize(path.trim()).toLowerCase() === normalize(executable).toLowerCase());
+  const ownerPaths = owner.replace(/^\uFEFF/, '').split(/\r?\n/).filter((line) => line.trim());
+  let sameApp = false;
+  for (const ownerPath of ownerPaths) {
+    if (await matchesExecutablePath(ownerPath, executable)) {
+      sameApp = true;
+      break;
+    }
+  }
   if (!sameApp) return;
 
   const connection = await CdpConnection.fromWebSocket(`ws://127.0.0.1:${port}${address}`).catch(() => undefined);

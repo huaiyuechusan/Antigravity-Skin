@@ -191,15 +191,15 @@ export function parseLibraryFolders(text: string): string[] {
 
 async function steamRoots(): Promise<string[]> {
   const command = [
-    '[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)',
+    '[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)',
     '(Get-ItemProperty -LiteralPath "HKCU:\\Software\\Valve\\Steam" -ErrorAction SilentlyContinue).SteamPath',
     '(Get-ItemProperty -LiteralPath "HKLM:\\SOFTWARE\\WOW6432Node\\Valve\\Steam" -ErrorAction SilentlyContinue).InstallPath',
     '(Get-ItemProperty -LiteralPath "HKLM:\\SOFTWARE\\Valve\\Steam" -ErrorAction SilentlyContinue).InstallPath',
   ].join('\n');
   const registry = process.platform === 'win32'
-    ? await exec(powershell, ['-NoProfile', '-NonInteractive', '-Command', command], {
-      windowsHide: true, timeout: 4000,
-    }).then(({ stdout }) => stdout.trim().split(/\r?\n/)).catch(() => [])
+    ? await exec(powershell, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', command], {
+      windowsHide: true, timeout: 8000,
+    }).then(({ stdout }) => stdout.replace(/^\uFEFF/, '').trim().split(/\r?\n/)).catch(() => [])
     : [];
   const standard = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles]
     .flatMap((path) => path ? [join(path, 'Steam')] : []);
