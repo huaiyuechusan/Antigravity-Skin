@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useRef, useState } from 'react';
+import { type FormEvent, useId, useMemo, useRef, useState } from 'react';
 import type { GalleryTheme } from '../lib/catalog.mts';
 import { Cover } from './cover';
 import {
@@ -21,11 +21,13 @@ const modes = { auto: '自动明暗', dark: '深色', light: '浅色' };
 
 export function Gallery({ themes }: { themes: GalleryTheme[] }) {
   const listRef = useRef<HTMLElement>(null);
+  const jumpInputId = useId();
   const [query, setQuery] = useState('');
   const [appearance, setAppearance] = useState('all');
   const [source, setSource] = useState('all');
   const [sort, setSort] = useState('featured');
   const [page, setPage] = useState(1);
+  const [jumpPage, setJumpPage] = useState('');
 
   const hasFilters = Boolean(query.trim()) || appearance !== 'all' || source !== 'all';
 
@@ -43,17 +45,37 @@ export function Gallery({ themes }: { themes: GalleryTheme[] }) {
   }, [themes, query, appearance, source, sort]);
 
   const pages = Math.ceil(filtered.length / perPage);
+  const currentPage = pages ? Math.min(page, pages) : 1;
+
+  function resetPage() {
+    setPage(1);
+    setJumpPage('');
+  }
 
   function resetFilters() {
     setQuery('');
     setAppearance('all');
     setSource('all');
-    setPage(1);
+    resetPage();
   }
 
   function changePage(nextPage: number) {
-    setPage(nextPage);
+    const target = Math.min(Math.max(1, pages), Math.max(1, nextPage));
+    setPage(target);
+    setJumpPage('');
     listRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+
+  function handlePageJump(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!jumpPage || pages <= 1) return;
+    const parsed = Number.parseInt(jumpPage, 10);
+    if (!Number.isFinite(parsed)) return;
+    const target = Math.min(pages, Math.max(1, parsed));
+    setJumpPage('');
+    if (target !== currentPage) {
+      changePage(target);
+    }
   }
 
   return (
@@ -78,7 +100,7 @@ export function Gallery({ themes }: { themes: GalleryTheme[] }) {
       <div className="gallery-dock">
         <div className="segmented" role="group" aria-label="主题来源">
           {([['all', '全部'], ['built-in', '内置主题'], ['library', '主题库'], ['zip', '可下载 ZIP']] as const).map(([value, label]) => (
-            <button type="button" key={value} aria-pressed={source === value} onClick={() => { setSource(value); setPage(1); }}>{label}</button>
+            <button type="button" key={value} aria-pressed={source === value} onClick={() => { setSource(value); resetPage(); }}>{label}</button>
           ))}
         </div>
         <div className="gallery-filters">
@@ -86,7 +108,7 @@ export function Gallery({ themes }: { themes: GalleryTheme[] }) {
             <IconSearch size={15} className="search-svg" />
             <input
               value={query}
-              onChange={(event) => { setQuery(event.target.value); setPage(1); }}
+              onChange={(event) => { setQuery(event.target.value); resetPage(); }}
               type="search"
               placeholder="搜索主题或作者"
               aria-label="搜索主题或作者"
@@ -96,17 +118,17 @@ export function Gallery({ themes }: { themes: GalleryTheme[] }) {
                 type="button"
                 className="search-clear"
                 aria-label="清空搜索"
-                onClick={() => { setQuery(''); setPage(1); }}
+                onClick={() => { setQuery(''); resetPage(); }}
               >
                 <IconX size={13} />
               </button>
             )}
           </div>
-          <select value={appearance} onChange={(event) => { setAppearance(event.target.value); setPage(1); }} aria-label="明暗模式">
+          <select value={appearance} onChange={(event) => { setAppearance(event.target.value); resetPage(); }} aria-label="明暗模式">
             <option value="all">全部外观</option>
             {Object.entries(modes).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select>
-          <select value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }} aria-label="排序">
+          <select value={sort} onChange={(event) => { setSort(event.target.value); resetPage(); }} aria-label="排序">
             <option value="featured">推荐排序</option>
             <option value="new">最新发布</option>
             <option value="popular">下载热度</option>
@@ -117,7 +139,7 @@ export function Gallery({ themes }: { themes: GalleryTheme[] }) {
 
       {filtered.length ? (
         <div className="theme-grid">
-          {filtered.slice((page - 1) * perPage, page * perPage).map((theme) => {
+          {filtered.slice((currentPage - 1) * perPage, currentPage * perPage).map((theme) => {
             const swatchSource = theme.palette ?? theme.darkPalette;
             const kindLabel = theme.builtIn ? '内置' : theme.versionId ? modes[theme.appearance] : '主题库';
             return (
@@ -183,16 +205,41 @@ export function Gallery({ themes }: { themes: GalleryTheme[] }) {
       )}
 
       {pages > 1 && (
-        <nav className="pagination" aria-label="分页">
-          <button type="button" className="button secondary compact" disabled={page === 1} onClick={() => changePage(page - 1)}>
-            <IconChevronLeft size={15} />
-            上一页
-          </button>
-          <span className="pagination-status" aria-live="polite">第 {page} / {pages} 页</span>
-          <button type="button" className="button secondary compact" disabled={page === pages} onClick={() => changePage(page + 1)}>
-            下一页
-            <IconChevronRight size={15} />
-          </button>
+        <nav className="pagination gallery-pagination" aria-label="分页">
+          <div className="pagination-controls">
+            <button type="button" className="button secondary compact" disabled={currentPage === 1} onClick={() => changePage(currentPage - 1)}>
+              <IconChevronLeft size={15} />
+              上一页
+            </button>
+            <span className="pagination-status" aria-live="polite">第 {currentPage} / {pages} 页</span>
+            <button type="button" className="button secondary compact" disabled={currentPage === pages} onClick={() => changePage(currentPage + 1)}>
+              下一页
+              <IconChevronRight size={15} />
+            </button>
+          </div>
+          <span className="pagination-divider" aria-hidden="true" />
+          <form className="pagination-jump" onSubmit={handlePageJump}>
+            <label className="pagination-jump-label" htmlFor={jumpInputId}>
+              <span>跳至</span>
+              <input
+                id={jumpInputId}
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete="off"
+                spellCheck={false}
+                maxLength={Math.max(4, String(pages).length + 1)}
+                value={jumpPage}
+                placeholder={String(currentPage)}
+                aria-label={`跳转到第几页（共 ${pages} 页）`}
+                onChange={(event) => setJumpPage(event.target.value.replace(/\D+/g, ''))}
+              />
+              <span>页</span>
+            </label>
+            <button type="submit" className="button secondary compact" disabled={!jumpPage}>
+              跳转
+            </button>
+          </form>
         </nav>
       )}
     </section>

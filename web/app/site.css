@@ -1280,14 +1280,52 @@ select::picker-icon { display: none; }
 .pagination {
   margin-top: 32px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 12px 14px;
   color: var(--muted);
   font-size: 0.88rem;
   font-variant-numeric: tabular-nums;
 }
+.pagination-controls {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
 .pagination-status { min-width: 96px; text-align: center; font-family: var(--font-mono); font-size: 0.83rem; }
+.pagination-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--control-line);
+  opacity: 0.65;
+  flex: none;
+}
+.pagination-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.855rem;
+}
+.pagination-jump-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.pagination-jump input {
+  width: 58px;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 999px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.83rem;
+  font-variant-numeric: tabular-nums;
+}
 
 /* ========================================================
    Inner Pages & Theme Detail Showcase
@@ -1739,6 +1777,11 @@ select::picker-icon { display: none; }
   .detail-panel { padding: 20px; }
   .review-card { grid-template-columns: 1fr; }
   .review-cover { max-width: 432px; }
+}
+
+@media (max-width: 640px) {
+  .gallery-pagination { flex-direction: column; gap: 12px; }
+  .pagination-divider { display: none; }
 }
 
 @media (max-width: 560px) {
