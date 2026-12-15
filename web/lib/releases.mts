@@ -163,6 +163,9 @@ async function deleteAssetsFromRelease(base: string, tag: string, filenames: Rea
       const existing = await fetch(assetUrl, options);
       await existing.body?.cancel();
       if (existing.status === 404) continue;
+      if (existing.ok) {
+        throw new HttpError(502, `无法删除 GitHub Release 附件 ${name}（请检查 GITHUB_RELEASE_TOKEN 的 Contents 写权限）。`);
+      }
     }
     throw new HttpError(502, `无法删除 GitHub Release 附件 ${name}（HTTP ${deleted.status}）。`);
   }

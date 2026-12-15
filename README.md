@@ -104,7 +104,7 @@ Antigravity Skin 在 Antigravity 左侧新增「主题」入口。点选预览�
 
 **环境要求**为 Windows x64，并且已安装 Google Antigravity。安装器内置插件运行时，双击即可打开。
 
-**v0.5.13** 改进 Windows 10 下的安装、升级和快捷方式修复，适配 Antigravity 2.40、2.41 系列的 Hub 页面及本地化侧栏，修复部分环境中「主题」入口、壁纸和深色配色无法显示的问题。Windows 安装器可用于首次安装或升级。[查看发布说明](https://github.com/huaiyuechusan/Antigravity-Skin/releases/tag/v0.5.13)
+**v0.5.14** 优化在线主题广场管理与删除主题时的 Supabase 存储和 GitHub Release 清理流程，改进经 Cloudflare 代理时的错误提示与管理端接口报错反馈。Windows 客户端功能与 v0.5.13 一致，安装器可用于首次安装或升级。[查看发布说明](https://github.com/huaiyuechusan/Antigravity-Skin/releases/tag/v0.5.14)
 
 1. 打开 [GitHub Releases](https://github.com/huaiyuechusan/Antigravity-Skin/releases/latest)，下载 `Antigravity-Skin-Setup-<版本>-win-x64.exe`。
 2. 如果 Antigravity 正在运行，先从应用菜单退出。双击下载的 EXE，点击 **安装 / 更新**。

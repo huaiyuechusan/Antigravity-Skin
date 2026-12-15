@@ -7,8 +7,18 @@ export class HttpError extends Error {
 }
 
 export function errorResponse(error: unknown): Response {
-  if (error instanceof HttpError) return Response.json({ error: error.message }, { status: error.status });
-  console.error('Theme community request failed:', error instanceof Error ? error.name : 'Unknown error');
+  if (error instanceof HttpError) {
+    if (error.status >= 500) {
+      console.error(`Theme community request failed (HTTP ${error.status}):`, error.message);
+    }
+    // Cloudflare replaces origin 502/504 response bodies with its own HTML error page.
+    const status = error.status === 502 || error.status === 504 ? 503 : error.status;
+    return Response.json({ error: error.message }, { status });
+  }
+  const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+    ? ` [${error.code}]` : '';
+  const detail = error instanceof Error ? `${error.name}${code}: ${error.message.slice(0, 300)}` : 'Unknown error';
+  console.error('Theme community request failed:', detail);
   return Response.json({ error: '服务暂时无法处理此请求，请稍后重试。' }, { status: 500 });
 }
 

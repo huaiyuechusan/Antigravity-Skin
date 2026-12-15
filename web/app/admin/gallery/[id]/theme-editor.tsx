@@ -55,10 +55,16 @@ export function GalleryThemeEditor({ draft: initialDraft, wallpaper: initialWall
       const body = new FormData();
       body.set('settings', JSON.stringify(settings));
       if (wallpaper) body.set('wallpaper', wallpaper.image, 'wallpaper.jpg');
-      const response = await fetch(`/api/admin/gallery/${encodeURIComponent(themeId)}`, { method: 'PATCH', body });
+      const response = await fetch(`/api/admin/gallery/${encodeURIComponent(themeId)}`, {
+        method: 'PATCH',
+        headers: { Accept: 'application/json' },
+        body,
+      });
       const result: { settings?: Partial<ThemeSettings>; wallpaper?: string; error?: string } | undefined
         = await response.json().catch(() => undefined);
-      if (!response.ok || !result?.settings) throw new Error(result?.error || '主题设置保存失败，请重试。');
+      if (!response.ok || !result?.settings) {
+        throw new Error(result?.error || (response.ok ? '主题设置保存失败，请重试。' : `主题设置保存失败（HTTP ${response.status}）。`));
+      }
       const published = { ...draft, ...result.settings, wallpaper: undefined };
       updateDraft(published);
       setSaved(published);

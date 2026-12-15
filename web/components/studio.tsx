@@ -95,9 +95,15 @@ export function Studio({ revision, signedIn, providers }: {
       for (const key of ['author', 'description', 'source', 'license'] as const) body.set(key, draft[key]);
       if (permission) body.set('permission', 'confirmed');
       body.set('theme', zip, 'theme.zip');
-      const response = await fetch('/api/submissions', { method: 'POST', body });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || '投稿失败，请重试。');
+      const response = await fetch('/api/submissions', {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body,
+      });
+      const result = await response.json().catch(() => undefined);
+      if (!response.ok || typeof result?.number !== 'number') {
+        throw new Error(result?.error || (response.ok ? '投稿失败，请重试。' : `投稿失败（HTTP ${response.status}）。`));
+      }
       setPermission(false);
       setNotice(`版本 ${result.number} 已提交审核。`);
     } catch (failure) {

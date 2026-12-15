@@ -1,8 +1,10 @@
 import { eq, sql } from 'drizzle-orm';
 import { libraryVersionIdPattern } from '../../desktop/src/library-package.mts';
-import { deletePublicThemeArtwork, legacyPreviewAssetPath, legacyWallpaperAssetPath, supabaseOrigin } from './assets.mts';
+import {
+  deletePublicThemeAssets, galleryArtworkPaths, legacyPreviewAssetPath, legacyWallpaperAssetPath, supabaseOrigin,
+} from './assets.mts';
 import { getDb } from './db.mts';
-import { clearGalleryTheme } from './gallery-settings.mts';
+import { clearGalleryThemeRecords, galleryThemeArtworkId } from './gallery-settings.mts';
 import { HttpError } from './http.mts';
 import { deleteLibraryPack } from './library-packs.mts';
 import { libraryDeletions, libraryDownloads, themeFavorites } from './schema.mts';
@@ -60,7 +62,7 @@ export async function deleteLibraryTheme(id: string, entry?: LibraryEntry) {
   const prepared = await db.transaction(async (tx) => {
     await tx.execute(libraryThemeLock(id));
     const record = await libraryDeletion(tx, id);
-    if (record?.completed) return record;
+    if (record?.completed) return { record, galleryArtworkId: null as string | null };
     const versionId = record?.versionId ?? entry?.versionId;
     const image = record?.image ?? entry?.image;
     if (!versionId || !image || !libraryVersionIdPattern.test(versionId)) {
@@ -69,19 +71,33 @@ export async function deleteLibraryTheme(id: string, entry?: LibraryEntry) {
     if (!supabaseOrigin()?.startsWith('https://') || !process.env.SUPABASE_STORAGE_KEY?.trim()) {
       throw new HttpError(503, 'Supabase 主题存储尚未配置。');
     }
-    if (record) return record;
+    const galleryArtworkId = await galleryThemeArtworkId(tx, id);
+    if (record) return { record, galleryArtworkId };
     const [marked] = await tx.insert(libraryDeletions).values({ themeId: id, versionId, image }).returning();
     if (!marked) throw new Error('Library removal was not recorded.');
-    return marked;
+    return { record: marked, galleryArtworkId };
   });
-  if (prepared.completed) return;
+  if (prepared.record.completed) return;
+
+  const artworkPaths = [
+    legacyPreviewAssetPath(prepared.record.versionId),
+    legacyWallpaperAssetPath(prepared.record.versionId, prepared.record.image),
+  ];
+  if (prepared.galleryArtworkId) {
+    const { preview, wallpaper } = galleryArtworkPaths(prepared.galleryArtworkId);
+    artworkPaths.push(preview, wallpaper);
+  }
+  const cleanups = await Promise.allSettled([
+    deleteLibraryPack(prepared.record.versionId),
+    deletePublicThemeAssets(artworkPaths),
+  ]);
+  const failedCleanup = cleanups.find((result) => result.status === 'rejected');
+  if (failedCleanup) throw failedCleanup.reason;
 
   await db.transaction(async (tx) => {
     await tx.execute(libraryThemeLock(id));
     if ((await libraryDeletion(tx, id))?.completed) return;
-    await deleteLibraryPack(prepared.versionId);
-    await deletePublicThemeArtwork(legacyPreviewAssetPath(prepared.versionId), legacyWallpaperAssetPath(prepared.versionId, prepared.image));
-    await clearGalleryTheme(tx, id);
+    await clearGalleryThemeRecords(tx, id);
     await tx.delete(libraryDownloads).where(eq(libraryDownloads.themeId, id));
     await tx.delete(themeFavorites).where(eq(themeFavorites.themeId, id));
     await tx.update(libraryDeletions).set({ completed: true }).where(eq(libraryDeletions.themeId, id));

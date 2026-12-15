@@ -8,20 +8,22 @@ import {
   communityWallpaperAssetPath,
   deleteGalleryArtwork,
   deletePublicThemeArtwork,
+  deletePublicThemeAssets,
+  galleryArtworkPaths,
   publicThemeAssetExists,
   publicThemeAssetUrl,
   supabaseOrigin,
   uploadPublicThemeAsset,
 } from './assets.mts';
 import { getDb } from './db.mts';
-import { clearGalleryTheme } from './gallery-settings.mts';
+import { clearGalleryThemeRecords, galleryThemeArtworkId } from './gallery-settings.mts';
 import { HttpError } from './http.mts';
 import { findPublishedVersion } from './publication.mts';
 import {
   deleteReleaseAssets, deleteReleaseAssetsOnWithdraw, publishZip, releasedPackage, releaseWriteLock, themeReleaseAssetUrls,
 } from './releases.mts';
 import { galleryThemeEdits, reviewLog, themeFavorites, themes, versions } from './schema.mts';
-import { deleteSubmission, readSubmission, saveSubmission } from './uploads.mts';
+import { deleteSubmission, deleteSubmissions, readSubmission, saveSubmission } from './uploads.mts';
 
 function text(data: FormData, field: string, limit: number, required = true): string {
   const value = data.get(field);
@@ -139,26 +141,44 @@ export async function deleteCommunityTheme(id: unknown) {
   if (!supabaseOrigin() || !process.env.SUPABASE_STORAGE_KEY?.trim()) throw new HttpError(503, '投稿存储尚未配置。');
   const db = getDb();
   const prepared = await db.transaction(async (tx) => {
-    const [theme] = await tx.update(themes).set({ deleting: true }).where(eq(themes.id, id))
-      .returning({ createdAt: themes.createdAt });
-    if (!theme) throw new HttpError(404, '社区主题不存在。');
+    const [existing] = await tx.select({ createdAt: themes.createdAt, deleting: themes.deleting }).from(themes)
+      .where(eq(themes.id, id)).for('update');
+    if (!existing) throw new HttpError(404, '社区主题不存在。');
     const records = await tx.select({ id: versions.id, assetUrl: versions.assetUrl }).from(versions)
       .where(eq(versions.themeId, id));
-    return { createdAt: theme.createdAt, records, assetUrls: themeReleaseAssetUrls(records) };
+    const assetUrls = themeReleaseAssetUrls(records);
+    const galleryArtworkId = await galleryThemeArtworkId(tx, id);
+    if (!existing.deleting) {
+      await tx.update(themes).set({ deleting: true }).where(eq(themes.id, id));
+    }
+    return { createdAt: existing.createdAt, records, assetUrls, galleryArtworkId };
   });
 
-  // Keep the deletion marker when external cleanup fails, so it can be retried safely.
+  // External cleanup runs outside the theme row lock and keeps deleting=true on failure for safe retries.
+  if (prepared.assetUrls.length) {
+    await db.transaction((tx) => deleteReleaseAssets(prepared.assetUrls, tx));
+  }
+  const artworkPaths = prepared.records.flatMap(({ id: versionId }) => [
+    communityPreviewAssetPath(versionId),
+    communityWallpaperAssetPath(versionId),
+  ]);
+  if (prepared.galleryArtworkId) {
+    const { preview, wallpaper } = galleryArtworkPaths(prepared.galleryArtworkId);
+    artworkPaths.push(preview, wallpaper);
+  }
+  const cleanups = await Promise.allSettled([
+    deletePublicThemeAssets(artworkPaths),
+    deleteSubmissions(prepared.records.map(({ id: versionId }) => versionId)),
+  ]);
+  const failedCleanup = cleanups.find((result) => result.status === 'rejected');
+  if (failedCleanup) throw failedCleanup.reason;
+
   await db.transaction(async (tx) => {
     const [theme] = await tx.select({ createdAt: themes.createdAt }).from(themes)
       .where(and(eq(themes.id, id), eq(themes.deleting, true))).for('update');
     if (theme?.createdAt.getTime() !== prepared.createdAt.getTime()) return;
 
-    await deleteReleaseAssets(prepared.assetUrls, tx);
-    for (const version of prepared.records) {
-      await deletePublishedArtwork(version.id);
-      await deleteSubmission(version.id);
-    }
-    await clearGalleryTheme(tx, id);
+    await clearGalleryThemeRecords(tx, id);
     const themeVersions = eq(versions.themeId, id);
     await tx.delete(reviewLog).where(inArray(reviewLog.versionId, tx.select({ id: versions.id }).from(versions).where(themeVersions)));
     await tx.delete(versions).where(themeVersions);

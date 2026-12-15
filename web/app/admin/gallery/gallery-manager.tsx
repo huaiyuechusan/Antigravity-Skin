@@ -35,11 +35,13 @@ type Props = {
 
 async function submitChange(change: AdminChange) {
   const response = await fetch('/api/admin/gallery', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(change),
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify(change),
   });
   if (!response.ok) {
     const result = await response.json().catch(() => undefined);
-    throw new Error(result?.error || '广场设置保存失败。');
+    throw new Error(result?.error || `广场设置保存失败（HTTP ${response.status}）。`);
   }
 }
 

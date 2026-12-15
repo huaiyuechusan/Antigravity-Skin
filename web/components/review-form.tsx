@@ -7,10 +7,14 @@ export type ReviewDecision = 'approve' | 'reject' | 'withdraw';
 
 export async function submitReview(id: string, decision: ReviewDecision, reason: string) {
   const response = await fetch(`/api/review/${encodeURIComponent(id)}`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision, reason }),
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ decision, reason }),
   });
   const result = await response.json().catch(() => null);
-  if (!response.ok || !result?.status) throw new Error(result?.error || '审核操作失败。');
+  if (!response.ok || !result?.status) {
+    throw new Error(result?.error || (response.ok ? '审核操作失败。' : `审核操作失败（HTTP ${response.status}）。`));
+  }
   return result.status;
 }
 

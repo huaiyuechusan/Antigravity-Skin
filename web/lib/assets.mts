@@ -100,28 +100,39 @@ export async function uploadPublicThemeAsset(
   return `${origin}/storage/v1/object/public/${bucket}/${assetPath}`;
 }
 
-export async function deletePublicThemeAsset(assetPath: string): Promise<void> {
+const storageDeleteBatchSize = 100;
+
+export async function deletePublicThemeAssets(assetPaths: readonly string[]): Promise<void> {
   const key = process.env.SUPABASE_STORAGE_KEY?.trim();
   const origin = supabaseOrigin();
-  if (!assetPathPattern.test(assetPath) || !key || !origin) return;
+  const paths = [...new Set(assetPaths.filter((assetPath) => assetPathPattern.test(assetPath)))];
+  if (!paths.length || !key || !origin) return;
   const bucket = themeAssetsBucket();
-  const response = await fetch(`${origin}/storage/v1/object/${bucket}/${assetPath}`, {
-    method: 'DELETE',
-    headers: storageHeaders(key),
-    signal: AbortSignal.timeout(15_000),
-    cache: 'no-store',
-    redirect: 'error',
-  });
-  await response.body?.cancel();
-  if (!response.ok && response.status !== 404) {
-    throw new HttpError(502, `清理 Supabase 主题素材失败（HTTP ${response.status}）。`);
+  for (let offset = 0; offset < paths.length; offset += storageDeleteBatchSize) {
+    const prefixes = paths.slice(offset, offset + storageDeleteBatchSize);
+    const response = await fetch(`${origin}/storage/v1/object/${bucket}`, {
+      method: 'DELETE',
+      headers: storageHeaders(key, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ prefixes }),
+      signal: AbortSignal.timeout(15_000),
+      cache: 'no-store',
+      redirect: 'error',
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => '');
+      console.error(`Supabase asset cleanup failed (HTTP ${response.status}):`, detail.slice(0, 200));
+      throw new HttpError(502, `清理 Supabase 主题素材失败（HTTP ${response.status}）。`);
+    }
+    await response.body?.cancel();
   }
 }
 
-export async function deletePublicThemeArtwork(preview: string, wallpaper: string): Promise<void> {
-  const results = await Promise.allSettled([deletePublicThemeAsset(preview), deletePublicThemeAsset(wallpaper)]);
-  const failure = results.find((result) => result.status === 'rejected');
-  if (failure) throw failure.reason;
+export function deletePublicThemeAsset(assetPath: string): Promise<void> {
+  return deletePublicThemeAssets([assetPath]);
+}
+
+export function deletePublicThemeArtwork(preview: string, wallpaper: string): Promise<void> {
+  return deletePublicThemeAssets([preview, wallpaper]);
 }
 
 export function deleteGalleryArtwork(id: string) {

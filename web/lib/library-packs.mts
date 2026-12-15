@@ -55,6 +55,10 @@ export async function deleteLibraryPack(versionId: string): Promise<void> {
     body: JSON.stringify({ prefixes: [libraryPackageFilename(versionId)] }),
     signal: AbortSignal.timeout(15_000), cache: 'no-store', redirect: 'error',
   });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '');
+    console.error(`Supabase library pack cleanup failed (HTTP ${response.status}):`, detail.slice(0, 200));
+    throw new HttpError(502, `清理 Supabase 主题库 ZIP 失败（HTTP ${response.status}）。`);
+  }
   await response.body?.cancel();
-  if (!response.ok) throw new HttpError(502, `清理 Supabase 主题库 ZIP 失败（HTTP ${response.status}）。`);
 }
