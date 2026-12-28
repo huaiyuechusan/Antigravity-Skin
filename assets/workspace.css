@@ -156,7 +156,6 @@ body:is(.theme-standalone, [data-antigravity-skin-hub]) [data-testid="conversati
   :is([data-testid="section-header"], [data-testid="project-header-container"]) {
   background-color: rgb(from var(--sidebar) r g b / var(--skin-workspace-opacity));
   border-radius: 8px;
-  backdrop-filter: var(--skin-workspace-blur, none);
 }
 
 body:is(.theme-standalone, [data-antigravity-skin-hub]) [data-testid="conversation-list-sidebar"]
