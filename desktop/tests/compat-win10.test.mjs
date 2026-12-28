@@ -385,6 +385,31 @@ test('bundled stylesheets have no bare body.theme-standalone or untranslated Sid
   }
 });
 
+test('sidebar stylesheets avoid content-visibility skipping, nested header backdrop-filter, and row gradient stripping', async () => {
+  for (const rel of ['assets/gallery.css', 'assets/workspace.css', 'assets/deepseek-whale/antigravity.css']) {
+    const css = (await readFile(join(root, rel), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.doesNotMatch(
+      css,
+      /conversation-row-sidebar[^{]*\{[^}]*content-visibility\s*:\s*auto/,
+      `${rel} should not apply content-visibility: auto to virtualized sidebar rows`,
+    );
+  }
+  for (const rel of ['assets/gallery.css', 'assets/deepseek-whale/antigravity.css']) {
+    const css = (await readFile(join(root, rel), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.match(
+      css,
+      /\[style\*="linear-gradient"\]:not\(\[data-testid="conversation-row-sidebar"\] \*\)/,
+      `${rel} should not strip inline linear-gradient inside sidebar conversation rows`,
+    );
+  }
+  const workspaceCss = (await readFile(join(root, 'assets/workspace.css'), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(
+    workspaceCss,
+    /\[data-testid="section-header"\][^{]*\{[^}]*backdrop-filter/,
+    'assets/workspace.css should not add nested backdrop-filter to sidebar section headers',
+  );
+});
+
 test('ThemeSession.sync sets body marker and resilient wallpaper rule', async () => {
   const expressions = [];
   const sheetTexts = [];

@@ -227,7 +227,7 @@ body:is(.theme-standalone, [data-antigravity-skin-hub]) [role="navigation"]:is([
     [class*="bg-gradient-to-b"],
     [class*="from-sidebar"],
     [class*="from-background"],
-    [style*="linear-gradient"]
+    [style*="linear-gradient"]:not([data-testid="conversation-row-sidebar"] *)
   ):not(
     [data-testid="new-conversation-button"], [data-testid="conversation-row-sidebar"],
     [data-testid="section-header"], [data-testid="project-header-container"], [class*="bg-sidebar-secondary"]
@@ -359,11 +359,7 @@ body:is(.theme-standalone, [data-antigravity-skin-hub]) [data-testid="conversati
   margin-inline: 0 !important;
 }
 
-/* 侧栏长列表视口裁剪优化 */
-body:is(.theme-standalone, [data-antigravity-skin-hub]) [data-testid="conversation-row-sidebar"] {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 36px;
-}
+/* 侧栏会话行不启用 content-visibility: auto，避免在虚拟化/执行中分组下触发 Chromium 跳过绘制或裁切内容 */
 
 /* Working / Thinking 与卡片下方操作条：自适应主题底色柔影，浅色深色均保持可读 */
 body:is(.theme-standalone, [data-antigravity-skin-hub]) [data-testid="conversation-view"] [data-testid="agent-loading"] {
